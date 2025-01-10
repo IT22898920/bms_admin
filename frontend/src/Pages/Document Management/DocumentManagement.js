@@ -10,9 +10,22 @@ import {
   RightOutlined,
 } from "@ant-design/icons";
 import axios from "axios";
-import { Modal, Form, Input, Button, Upload, message, Spin, Alert } from "antd";
-import "./DocumentManagement.css";
+import {
+  Modal,
+  Form,
+  Input,
+  Button,
+  Upload,
+  message,
+  Spin,
+  Alert,
+  Select,
+} from "antd";import "./DocumentManagement.css";
 import { useNavigate } from "react-router-dom"; // For navigation
+
+
+const { Option } = Select;
+
 
 const DocumentManagement = () => {
   const [documents, setDocuments] = useState([]);
@@ -25,7 +38,6 @@ const DocumentManagement = () => {
   const [form] = Form.useForm(); // Ant Design form instance
   const navigate = useNavigate(); // Navigation hook
 
-  // Fetch documents from backend
   useEffect(() => {
     const fetchDocuments = async () => {
       try {
@@ -45,38 +57,47 @@ const DocumentManagement = () => {
     fetchDocuments();
   }, []);
 
-  // Pagination logic
-  const displayedDocuments = documents.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
-
-  // Pagination logic
+  // Filter and paginate documents
   const filteredDocuments = documents.filter((doc) =>
     doc.ClientID?.name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
   const totalPages = Math.ceil(filteredDocuments.length / itemsPerPage);
 
+  const displayedDocuments = filteredDocuments.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
   const handlePageChange = (page) => {
-    setCurrentPage(page);
+    if (page > 0 && page <= totalPages) {
+      setCurrentPage(page);
+    }
   };
 
-  // Show modal for uploading document
-  const showUploadModal = () => {
-    setIsModalVisible(true);
-  };
 
+  const handleItemsPerPageChange = (value) => {
+    setItemsPerPage(value);
+    setCurrentPage(1);
+  };
   const handleCancel = () => {
     setIsModalVisible(false);
     form.resetFields();
   };
+  const handleSearch = (e) => {
+    setSearchTerm(e.target.value);
+    setCurrentPage(1); // Reset to the first page after search
+  };
+    const showUploadModal = () => setIsModalVisible(true);
+
+
+
+
+
+
 
   // Upload document form submission
   const handleUpload = async (values) => {
     const formData = new FormData();
     formData.append("documentAttach", values.document.file.originFileObj);
-
-    // Add additional fields if required
     Object.entries(values).forEach(([key, value]) => {
       if (key !== "document") formData.append(key, value);
     });
@@ -90,7 +111,6 @@ const DocumentManagement = () => {
       message.success("Document uploaded successfully.");
       setIsModalVisible(false);
       form.resetFields();
-      // Re-fetch documents
       const response = await axios.get(
         `${process.env.REACT_APP_BACKEND_URL}/api/document/all-document`,
         { withCredentials: true }
@@ -101,6 +121,8 @@ const DocumentManagement = () => {
       message.error("Failed to upload document.");
     }
   };
+
+
   // Delete document
   const handleDelete = async (id) => {
     Modal.confirm({
@@ -174,17 +196,22 @@ const DocumentManagement = () => {
         </select>
       </div>
       <div className="export-bar">
-        <select className="results-count">
-          <option>10</option>
-          <option>20</option>
-          <option>30</option>
-        </select>
+        <Select
+          defaultValue={itemsPerPage}
+          onChange={handleItemsPerPageChange}
+          style={{ width: 120 }}
+        >
+          <Option value={10}>10</Option>
+          <Option value={20}>20</Option>
+          <Option value={30}>30</Option>
+        </Select>
 
         <div style={{ display: "flex", flex: 2, alignItems: "center" }}>
           <Input
-            placeholder="Search documents"
+            placeholder="Search documents by client name"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={handleSearch}
+            style={{ width: "50%", marginBottom: "1rem" }}
           />
           {error && (
             <Alert message="Error" description={error} type="error" showIcon />
@@ -231,18 +258,25 @@ const DocumentManagement = () => {
         </tbody>
       </table>
       <div className="pagination">
-        <span>Showing 7 of 15 Transactions</span>
-        <div className="page-buttons">
-          <button>
-            <LeftOutlined />
-          </button>
-          <button className="active">1</button>
-          <button>2</button>
-          <button>3</button>
-          <button>
-            <RightOutlined />
-          </button>
-        </div>
+        <Button
+          icon={<LeftOutlined />}
+          disabled={currentPage === 1}
+          onClick={() => handlePageChange(currentPage - 1)}
+        />
+        {[...Array(totalPages)].map((_, index) => (
+          <Button
+            key={index}
+            type={currentPage === index + 1 ? "primary" : "default"}
+            onClick={() => handlePageChange(index + 1)}
+          >
+            {index + 1}
+          </Button>
+        ))}
+        <Button
+          icon={<RightOutlined />}
+          disabled={currentPage === totalPages}
+          onClick={() => handlePageChange(currentPage + 1)}
+        />
       </div>
     </div>
   );

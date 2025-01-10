@@ -16,9 +16,10 @@ const formSchema = new mongoose.Schema({
     required: false,
   },
   number: {
-    type: Number,
+    type: String, // Change the type to `String` if you want an empty string as default
     required: false,
   },
+
   email: {
     type: String,
     required: false,
@@ -57,8 +58,15 @@ const formSchema = new mongoose.Schema({
   password: {
     type: String,
     required: false,
-    minlength: 8,
+    validate: {
+      validator: function (value) {
+        // Allow empty strings or enforce minimum length for non-empty strings
+        return value === "" || (value && value.length >= 8);
+      },
+      message: "Password must be at least 8 characters long",
+    },
   },
+
   documentAttach: {
     type: String,
     required: false,

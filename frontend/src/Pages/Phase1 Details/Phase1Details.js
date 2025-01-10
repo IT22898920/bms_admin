@@ -22,7 +22,6 @@ const Phase1Details = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-
   useEffect(() => {
     const fetchDocumentDetails = async () => {
       try {
@@ -31,11 +30,11 @@ const Phase1Details = () => {
           { withCredentials: true }
         );
 
-        // Filter the document data to include only non-null and non-empty values
+        // Filter the document data to include only non-null, non-empty values
         const filteredDocument = Object.fromEntries(
           Object.entries(response.data.document).filter(
             ([_, value]) =>
-              value !== null && value !== undefined && value !== ""
+              value !== null && value !== undefined
           )
         );
 
@@ -51,7 +50,6 @@ const Phase1Details = () => {
     fetchDocumentDetails();
   }, [id]);
 
-
   const showModal = () => {
     setIsModalVisible(true);
   };
@@ -61,10 +59,10 @@ const Phase1Details = () => {
   };
 
   const handleConfirm = () => {
-    // Add your confirm logic here
     console.log("Confirmed");
     setIsModalVisible(false);
   };
+
   if (loading) {
     return (
       <div className="loading-container">
@@ -76,6 +74,7 @@ const Phase1Details = () => {
   if (error) {
     return <Alert message="Error" description={error} type="error" showIcon />;
   }
+
   return (
     <div className="phase1-details">
       {/* Header */}
@@ -101,22 +100,30 @@ const Phase1Details = () => {
           <div className="profile-header">
             <img src={profile_image} alt="Profile" />
             <div className="client-info">
-              <h2>Ernest J. Johnson</h2>
-              <p className="client-id">ID: #1234</p>
+              <h2>{document?.ClientID?.name || "Unknown Client"}</h2>
+              <p className="client-id">
+                ID: #{document?.ClientID?._id || "N/A"}
+              </p>
             </div>
           </div>
           <div className="divider"></div>
           <h3>Contact Details:</h3>
           <ul className="contact-details">
-            <li>
-              <MailOutlined /> Jhonson@Gmail.com
-            </li>
-            <li>
-              <PhoneOutlined /> +92 1234 5678
-            </li>
-            <li>
-              <EnvironmentOutlined /> Lorem Ipsum Doolf, Gdf Ygfsdyf
-            </li>
+            {document?.ClientID?.email && (
+              <li>
+                <MailOutlined /> {document.ClientID.email}
+              </li>
+            )}
+            {document.phone && (
+              <li>
+                <PhoneOutlined /> {document.phone}
+              </li>
+            )}
+            {document.address && (
+              <li>
+                <EnvironmentOutlined /> {document.address}
+              </li>
+            )}
           </ul>
         </div>
 
@@ -176,32 +183,15 @@ const Phase1Details = () => {
         <form>
           <div className="modal-field">
             <label>
-              Lorem Ipsum <span style={{ color: "red" }}>*</span>
+              Reason for Rejection <span style={{ color: "red" }}>*</span>
             </label>
-            <Input placeholder="Enter lorem ipsum" />
+            <Input placeholder="Enter reason" />
           </div>
           <div className="modal-field">
             <label>
               Description <span style={{ color: "red" }}>*</span>
             </label>
             <Input.TextArea placeholder="Enter description" rows={4} />
-          </div>
-          <div className="modal-field">
-            <label>
-              Missing Fields <span style={{ color: "red" }}>*</span>
-            </label>
-            <div className="checkbox-group">
-              <Checkbox>Phone number</Checkbox>
-              <Checkbox>Full name</Checkbox>
-              <Checkbox>Document</Checkbox>
-              <Checkbox>Name</Checkbox>
-              <Checkbox>School</Checkbox>
-              <Checkbox>Resume</Checkbox>
-            </div>
-          </div>
-          <div className="modal-field">
-            <label>Upload Document</label>
-            <Input type="file" />
           </div>
         </form>
       </Modal>

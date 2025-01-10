@@ -52,19 +52,19 @@ router.post(
         address,
         date,
         url,
-        password,
+        password, // Password can be included in the request as an empty string
         sliderValue,
-        renewalPreferences, // Added field
+        renewalPreferences,
       } = req.body;
 
-      // Automatically set ClientID from logged-in user
+      // Automatically set ClientID from the logged-in user
       const clientID = req.user._id;
 
-      // Initialize the hashedPassword variable
+      // Initialize hashedPassword variable
       let hashedPassword;
 
-      // Hash the password if provided
-      if (password) {
+      // Hash the password only if it is provided and not empty
+      if (password && password.trim() !== "") {
         hashedPassword = await bcrypt.hash(password, 10);
       }
 
@@ -83,20 +83,21 @@ router.post(
         sliderValue,
         renewalPreferences:
           renewalPreferences === "true" || renewalPreferences === true, // Explicitly cast to boolean
+        password: password === "" ? "" : hashedPassword || undefined, // Include password field when explicitly provided
       };
-
-      // Add the hashed password only if it exists
-      if (hashedPassword) {
-        documentData.password = hashedPassword;
-      }
 
       // Add documentAttach only if a file is uploaded
       if (req.file) {
         documentData.documentAttach = req.file.path;
       }
 
-      const document = new Document(documentData);
+      // Remove `undefined` fields from the object (optional, for cleaner data)
+      Object.keys(documentData).forEach(
+        (key) => documentData[key] === undefined && delete documentData[key]
+      );
 
+      // Create and save the document
+      const document = new Document(documentData);
       const savedDocument = await document.save();
 
       res.status(201).json({
@@ -119,44 +120,44 @@ router.post(
 
 
 
+
+
+
+
+
+
 router.get(
   "/all-document",
   protect,
   asyncHandler(async (req, res) => {
-    const { page = 1, limit = 10, serviceName, status } = req.query;
+    const { page = 1, limit } = req.query;
 
-    // Construct the query object based on provided filters
+    // Construct the query object based on provided filters (if needed)
     const query = {};
-    if (serviceName) query.serviceName = serviceName; // Assumes serviceName filter is provided as an ID
-    if (status) query.status = status;
 
-    // Fetch documents with pagination, populating ClientID and serviceName fields
-    const documents = await Document.find(query)
-      .skip((page - 1) * limit)
-      .limit(parseInt(limit))
+    // Fetch documents with pagination (if limit is provided), or fetch all documents
+    const documentsQuery = Document.find(query)
       .populate("ClientID", "name email") // Populate ClientID with name and email fields
       .populate("serviceName", "name"); // Populate serviceName with the name field
 
-    // Filter out null or undefined fields for each document
-    const filteredDocuments = documents.map((doc) => {
-      const filteredDoc = {};
-      Object.entries(doc._doc).forEach(([key, value]) => {
-        if (value !== null && value !== undefined) {
-          filteredDoc[key] = value;
-        }
-      });
-      return filteredDoc;
-    });
+    if (limit) {
+      documentsQuery.skip((page - 1) * limit).limit(parseInt(limit));
+    }
 
-    // Send the response with filtered documents and metadata
+    const documents = await documentsQuery;
+
+    // Count total documents matching the query
+    const totalDocuments = await Document.countDocuments(query);
+
     res.status(200).json({
       success: true,
-      documents: filteredDocuments,
-      currentPage: page,
-      totalDocuments: await Document.countDocuments(query),
+      documents,
+      currentPage: parseInt(page),
+      totalDocuments,
     });
   })
 );
+
 
 
 
