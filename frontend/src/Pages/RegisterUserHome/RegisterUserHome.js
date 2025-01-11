@@ -166,17 +166,15 @@ const RegisterUserHome = () => {
           </ul>
         </nav>
         <div className="header-actions">
-          <Dropdown overlay={notificationMenu} trigger={["click"]}>
-            <Badge count={unreadCount} offset={[10, 0]}>
-              <BellOutlined
-                style={{
-                  fontSize: "24px",
-                  cursor: "pointer",
-                  marginRight: "15px",
-                }}
-              />
-            </Badge>
-          </Dropdown>
+          <Link to="/notificationsClient">
+            <BellOutlined
+              style={{
+                fontSize: "24px",
+                cursor: "pointer",
+                marginRight: "15px",
+              }}
+            />
+          </Link>
           <button className="logout-btn" onClick={handleLogout}>
             Logout
           </button>

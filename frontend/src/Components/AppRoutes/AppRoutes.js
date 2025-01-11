@@ -42,6 +42,8 @@ import GetAllServiceGrid from "../../Pages/GetAllServiceGrid/GetAllServiceGrid";
 import ClientServiceForm from "../../Pages/ClientServiceForm/ClientServiceForm";
 import AllRequests from "../../Pages/All-Requests/AllRequests";
 import MyRequestForm from "../../Pages/MyRequestForm/MyRequestForm";
+import CorrectionForm from "../../Pages/CorrectionForm/CorrectionForm";
+import NotificationsClient from "../../Pages/NotificationsClient/NotificationsClient";
 
 function AppRoutes() {
   return (
@@ -58,6 +60,11 @@ function AppRoutes() {
           path="/clientServiceForm"
           element={<ClientServiceForm />}
         ></Route>
+        <Route
+          path="/notificationsClient"
+          element={<NotificationsClient />}
+        ></Route>
+        <Route path="/correction-form/:id" element={<CorrectionForm />} />
         <Route path="/my-requests" element={<MyRequestForm />}></Route>
         <Route
           path="/admin/service-details/:serviceId"

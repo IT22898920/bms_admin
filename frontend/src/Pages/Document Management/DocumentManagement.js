@@ -57,6 +57,12 @@ const DocumentManagement = () => {
     fetchDocuments();
   }, []);
 
+
+  useEffect(() => {
+    console.log("Documents:", documents);
+  }, [documents]);
+
+
   // Filter and paginate documents
   const filteredDocuments = documents.filter((doc) =>
     doc.ClientID?.name?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -88,39 +94,6 @@ const DocumentManagement = () => {
   };
     const showUploadModal = () => setIsModalVisible(true);
 
-
-
-
-
-
-
-  // Upload document form submission
-  const handleUpload = async (values) => {
-    const formData = new FormData();
-    formData.append("documentAttach", values.document.file.originFileObj);
-    Object.entries(values).forEach(([key, value]) => {
-      if (key !== "document") formData.append(key, value);
-    });
-
-    try {
-      await axios.post(
-        `${process.env.REACT_APP_BACKEND_URL}/api/document/create`,
-        formData,
-        { withCredentials: true }
-      );
-      message.success("Document uploaded successfully.");
-      setIsModalVisible(false);
-      form.resetFields();
-      const response = await axios.get(
-        `${process.env.REACT_APP_BACKEND_URL}/api/document/all-document`,
-        { withCredentials: true }
-      );
-      setDocuments(response.data.documents);
-    } catch (error) {
-      console.error("Error uploading document:", error);
-      message.error("Failed to upload document.");
-    }
-  };
 
 
   // Delete document
@@ -224,39 +197,46 @@ const DocumentManagement = () => {
       <table className="renewal-table">
         <thead>
           <tr>
-            <th>ID</th>
             <th>Client Name</th>
-            <th>Service</th>
-            <th>Uploaded Date</th>
+            <th>Client Email</th>
+            <th>Status</th>
+            <th>Is Verified</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody>
-          {displayedDocuments.map((doc) => (
-            <tr key={doc._id}>
-              <td>{doc._id}</td>
-              <td>{doc.ClientID?.name || "N/A"}</td>
-              <td>{doc.serviceName || "N/A"}</td>
-              <td>{new Date(doc.createdAt).toLocaleDateString()}</td>
-              <td>
-                <Button
-                  icon={<EyeOutlined />}
-                  onClick={() => navigate(`/document/${doc._id}`)}
-                >
-                  View
-                </Button>
-                <Button
-                  icon={<DeleteOutlined />}
-                  danger
-                  onClick={() => handleDelete(doc._id)}
-                >
-                  Delete
-                </Button>
-              </td>
+          {documents.length > 0 ? (
+            documents.map((doc) => (
+              <tr key={doc._id}>
+                <td>{doc.ClientID?.name || doc.clientID?.name || "N/A"}</td>
+                <td>{doc.ClientID?.email || doc.clientID?.email || "N/A"}</td>
+                <td>{doc.status || "N/A"}</td>
+                <td>{doc.isVerified ? "Yes" : "No"}</td>
+                <td>
+                  <Button
+                    icon={<EyeOutlined />}
+                    onClick={() => navigate(`/document/${doc._id}`)}
+                  >
+                    View
+                  </Button>
+                  <Button
+                    icon={<DeleteOutlined />}
+                    danger
+                    onClick={() => handleDelete(doc._id)}
+                  >
+                    Delete
+                  </Button>
+                </td>
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td colSpan="5">No documents found</td>
             </tr>
-          ))}
+          )}
         </tbody>
       </table>
+
       <div className="pagination">
         <Button
           icon={<LeftOutlined />}

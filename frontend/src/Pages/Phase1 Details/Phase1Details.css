@@ -211,3 +211,18 @@
 .btn-verified:hover {
   background-color: #218838;
 }
+.checkbox-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* Two columns */
+  gap: 10px; /* Space between items */
+  margin-top: 10px;
+}
+
+.modal-field {
+  margin-bottom: 20px;
+}
+
+.checkbox-container .ant-checkbox-wrapper {
+  display: flex;
+  align-items: center;
+}

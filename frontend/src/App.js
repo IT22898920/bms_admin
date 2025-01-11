@@ -8,25 +8,33 @@ import { ToastContainer } from "react-toastify";
 
 function App() {
   const location = useLocation(); // Access current location
-  const isHomePage =
-    location.pathname === "/" ||
-    location.pathname === "/login" ||
-    location.pathname === "/register" ||
-    location.pathname === "/register-user-home" ||
-    location.pathname === "/my-requests" ||
-    location.pathname === "/user-profile" ||
-    location.pathname === "/clientServiceForm";
+  const noHeaderAndMenuRoutes = [
+    "/",
+    "/login",
+    "/register",
+    "/register-user-home",
+    "/notificationsClient",
+    "/my-requests",
+    "/user-profile",
+    "/clientServiceForm",
+  ];
+
+  // Check if the current route matches a path that should not display header and menu
+  const isNoHeaderAndMenu =
+    noHeaderAndMenuRoutes.includes(location.pathname) ||
+    location.pathname.startsWith("/correction-form/"); // Match dynamic path
 
   return (
     <div className="App">
-      {!isHomePage && <AppHeader />} {/* Show header if not on the home page */}
+      {!isNoHeaderAndMenu && <AppHeader />}{" "}
+      {/* Show header only for allowed routes */}
       <div className="MainContent">
-        {!isHomePage && <SideMenu className="SideMenu" />}{" "}
-        {/* Show side menu if not on the home page */}
+        {!isNoHeaderAndMenu && <SideMenu className="SideMenu" />}{" "}
+        {/* Show side menu only for allowed routes */}
         <PageContent className="PageContent" />
       </div>
-      {!isHomePage && <AppFooter />}
-      {/* Add ToastContainer here */}
+      {!isNoHeaderAndMenu && <AppFooter />}{" "}
+      {/* Show footer only for allowed routes */}
       <ToastContainer position="top-center" />
     </div>
   );

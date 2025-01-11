@@ -14,6 +14,7 @@ const documentRoutes = require("./routes/documentRoutes");
 const usersRoutes = require("./routes/usersRoute");
 const formRoutes = require("./routes/formRoutes");
 const clientServiceManagementRoutes = require("./routes/clientServiceManagementRoutes");
+const notificationsRoutes = require("./routes/notificationRoutes"); // Adjust path as needed
 
 const cookieParser = require("cookie-parser");
 const errorHandler = require("./middlewares/errorMiddleware");
@@ -52,6 +53,7 @@ app.use("/api/users", usersRoutes);
 app.use("/api/forms", formRoutes);
 app.use("/api/client-service", clientServiceManagementRoutes);
 
+app.use("/api/notifications", notificationsRoutes);
 
 // Error Middleware
 app.use(errorHandler);

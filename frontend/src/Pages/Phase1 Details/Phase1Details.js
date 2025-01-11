@@ -6,9 +6,8 @@ import {
   MailOutlined,
   PhoneOutlined,
   EnvironmentOutlined,
-  CloseOutlined,
 } from "@ant-design/icons";
-import { Modal, Button, Checkbox, Input } from "antd";
+import { Modal, Button, Checkbox, Input, Form, message } from "antd";
 import profile_image from "../../img/user.png";
 import "./Phase1Details.css";
 import { Spin, Alert } from "antd";
@@ -17,10 +16,13 @@ import axios from "axios";
 
 const Phase1Details = () => {
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const { id } = useParams(); // Get the document ID from the URL
+const { id } = useParams();
+console.log("Document ID from URL:", id);
   const [document, setDocument] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [checkedFields, setCheckedFields] = useState([]);
+  const [rejectionReason, setRejectionReason] = useState(""); // Added state for rejectionReason
 
   useEffect(() => {
     const fetchDocumentDetails = async () => {
@@ -33,8 +35,7 @@ const Phase1Details = () => {
         // Filter the document data to include only non-null, non-empty values
         const filteredDocument = Object.fromEntries(
           Object.entries(response.data.document).filter(
-            ([_, value]) =>
-              value !== null && value !== undefined
+            ([_, value]) => value !== null && value !== undefined
           )
         );
 
@@ -56,11 +57,48 @@ const Phase1Details = () => {
 
   const handleCancel = () => {
     setIsModalVisible(false);
+    setCheckedFields([]);
+    setRejectionReason(""); // Reset rejectionReason
   };
 
-  const handleConfirm = () => {
-    console.log("Confirmed");
-    setIsModalVisible(false);
+  const handleConfirm = async () => {
+    try {
+      const payload = {
+        status: checkedFields.length > 0 ? "Rejected" : "Verified",
+        rejectionReason: checkedFields.length > 0 ? rejectionReason : undefined,
+        description:
+          checkedFields.length > 0
+            ? "Please correct the highlighted fields."
+            : undefined,
+        corrections: checkedFields,
+      };
+
+      const response = await axios.put(
+        `${process.env.REACT_APP_BACKEND_URL}/api/document/verify-document/${id}`,
+        payload,
+        { withCredentials: true }
+      );
+
+      message.success(response.data.message);
+      setIsModalVisible(false);
+      setCheckedFields([]);
+      setRejectionReason(""); // Reset rejectionReason
+      // Refresh document details
+      const updatedDocument = await axios.get(
+        `${process.env.REACT_APP_BACKEND_URL}/api/document/document-id/${id}`,
+        { withCredentials: true }
+      );
+      setDocument(updatedDocument.data.document);
+    } catch (error) {
+      console.error("Error updating document:", error);
+      message.error("Failed to update the document. Please try again.");
+    }
+  };
+
+  const handleCheckboxChange = (field) => {
+    setCheckedFields((prev) =>
+      prev.includes(field) ? prev.filter((f) => f !== field) : [...prev, field]
+    );
   };
 
   if (loading) {
@@ -129,10 +167,10 @@ const Phase1Details = () => {
 
         {/* Right Section */}
         <div className="details-section">
-          <h3>DETAILS</h3>
           <div className="details">
-            {document &&
-              Object.entries(document).map(([key, value]) => (
+            <h3>DETAILS</h3>
+            {document?.formData ? (
+              Object.entries(document.formData).map(([key, value]) => (
                 <div className="detail-item" key={key}>
                   <span className="detail-label">
                     {key.charAt(0).toUpperCase() +
@@ -140,7 +178,9 @@ const Phase1Details = () => {
                     :
                   </span>
                   <span className="detail-value">
-                    {key === "documentAttach" ? (
+                    {value === "" || value === null ? (
+                      "N/A"
+                    ) : key === "documentAttach" ? (
                       <a href={value} target="_blank" rel="noopener noreferrer">
                         View Attachment
                       </a>
@@ -155,20 +195,57 @@ const Phase1Details = () => {
                     )}
                   </span>
                 </div>
-              ))}
+              ))
+            ) : (
+              <p>No form data available.</p>
+            )}
           </div>
+
           <div className="action-buttons">
             <button className="btn btn-reject" onClick={showModal}>
               Reject
             </button>
-            <button className="btn btn-verified">Verified</button>
+            <button
+              className="btn btn-verified"
+              onClick={() => {
+                Modal.confirm({
+                  title: "Confirm Verification",
+                  content: "Are you sure you want to verify this document?",
+                  okText: "Yes, Verify",
+                  cancelText: "Cancel",
+                  onOk: async () => {
+                    try {
+                      const response = await axios.put(
+                        `${process.env.REACT_APP_BACKEND_URL}/api/document/verify-document/${id}`,
+                        { status: "Verified" },
+                        { withCredentials: true }
+                      );
+                      message.success(response.data.message);
+                      // Refresh the document data after verification
+                      const updatedDocument = await axios.get(
+                        `${process.env.REACT_APP_BACKEND_URL}/api/document/document-id/${id}`,
+                        { withCredentials: true }
+                      );
+                      setDocument(updatedDocument.data.document);
+                    } catch (error) {
+                      console.error("Error verifying document:", error);
+                      message.error(
+                        "Failed to verify the document. Please try again."
+                      );
+                    }
+                  },
+                });
+              }}
+            >
+              Verified
+            </button>
           </div>
         </div>
       </div>
 
       {/* Modal */}
       <Modal
-        title="Why you Return?"
+        title="Why are you rejecting this document?"
         visible={isModalVisible}
         onCancel={handleCancel}
         footer={[
@@ -180,20 +257,26 @@ const Phase1Details = () => {
           </Button>,
         ]}
       >
-        <form>
-          <div className="modal-field">
-            <label>
-              Reason for Rejection <span style={{ color: "red" }}>*</span>
-            </label>
-            <Input placeholder="Enter reason" />
-          </div>
-          <div className="modal-field">
-            <label>
-              Description <span style={{ color: "red" }}>*</span>
-            </label>
-            <Input.TextArea placeholder="Enter description" rows={4} />
-          </div>
-        </form>
+        <Form layout="vertical">
+          <Form.Item label="Reason for Rejection" required>
+            <Input.TextArea
+              rows={3}
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              placeholder="Enter the reason for rejection"
+            />
+          </Form.Item>
+
+          <Form.Item label="Fields to Correct">
+            <Checkbox.Group
+              options={Object.keys(document?.formData || {}).filter(
+                (field) => field !== "renewalPreferences"
+              )}
+              value={checkedFields}
+              onChange={(checkedValues) => setCheckedFields(checkedValues)}
+            />
+          </Form.Item>
+        </Form>
       </Modal>
     </div>
   );

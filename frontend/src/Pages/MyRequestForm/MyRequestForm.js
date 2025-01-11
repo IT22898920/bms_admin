@@ -195,12 +195,12 @@ Object.keys(values).forEach((key) => {
                 label={field.label}
                 rules={[
                   {
-                    required: field.required,
+                    required: field.required || field.type === "file",
                     message: `${field.label} is required`,
                   },
                 ]}
               >
-                {renderFieldInput(field,setSelectedFile)}
+                {renderFieldInput(field, setSelectedFile)}
               </Form.Item>
             );
           })}
