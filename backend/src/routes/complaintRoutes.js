@@ -5,6 +5,7 @@ const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const Complaint = require("../models/complaintModel"); // Complaint model
 const asyncHandler = require("express-async-handler");
 const { protect, adminOnly } = require("../middlewares/authhMiddleware");
+const Notification = require("../models/notificationModel"); // Import Notification model
 
 
 const router = express.Router();
@@ -58,6 +59,7 @@ router.post(
 
     const fileAttachment = req.file ? req.file.path : null;
 
+    // Create the complaint
     const complaint = await Complaint.create({
       firstName,
       lastName,
@@ -69,6 +71,14 @@ router.post(
     });
 
     if (complaint) {
+      // Create a notification for the client
+      const notification = new Notification({
+        userId: req.user._id, // Assuming the logged-in user is submitting the complaint
+        documentId: complaint._id, // Complaint ID as the associated document
+        message: `Your compliance complaint regarding "${complaintSubject}" has been submitted successfully.`,
+      });
+      await notification.save();
+
       res.status(201).json({
         message: "Complaint created successfully",
         data: complaint,
@@ -237,5 +247,19 @@ router.get("/filter/:subject", protect,adminOnly, async (req, res) => {
     res.status(500).json({ message: "Failed to fetch complaints", error });
   }
 });
+const createComplaintNotification = async (userId, complaintId) => {
+  const complaint = await Complaint.findById(complaintId);
+  if (!complaint) {
+    throw new Error("Complaint not found");
+  }
 
+  const notification = new Notification({
+    userId,
+    complaintId,
+    message: `Your compliance complaint with the subject "${complaint.complaintSubject}" has been submitted successfully.`,
+  });
+
+  await notification.save();
+  return notification;
+};
 module.exports = router;

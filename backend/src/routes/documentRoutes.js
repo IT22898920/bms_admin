@@ -176,62 +176,54 @@ router.get(
 // Delete a document
 router.delete(
   "/delete-document/:id",
-  protect, // Middleware to verify user token
-  adminOnly, // Middleware to verify admin privileges
+  protect,
+  adminOnly,
   asyncHandler(async (req, res) => {
-    try {
-      const { id } = req.params;
+    const { id } = req.params;
 
-      // Validate the ID format
-      if (!mongoose.Types.ObjectId.isValid(id)) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid document ID format",
-        });
-      }
-
-      const document = await Document.findById(id);
-
-      if (!document) {
-        return res.status(404).json({
-          success: false,
-          message: "Document not found",
-        });
-      }
-
-      // If the document has an attachment, delete it from Cloudinary
-      if (document.documentAttach) {
-        const publicId = document.documentAttach.split("/").pop().split(".")[0];
-
-        // Determine the resource type based on the document type
-        const resourceType = document.documentAttach.match(
-          /\.(jpg|jpeg|png|gif)$/
-        )
-          ? "image"
-          : "raw";
-
-        await cloudinary.uploader.destroy(publicId, {
-          resource_type: resourceType,
-        });
-      }
-
-      // Use deleteOne() to remove the document from the database
-      await document.deleteOne();
-
-      res.status(200).json({
-        success: true,
-        message: "Document deleted successfully",
-      });
-    } catch (error) {
-      console.error("Error deleting document:", error);
-      res.status(500).json({
-        success: false,
-        message: "An error occurred while deleting the document",
-        error: error.message,
-      });
+    // Validate the document ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid document ID format" });
     }
+
+    // Find the document to delete
+    const document = await Document.findById(id);
+
+    if (!document) {
+      return res.status(404).json({ message: "Document not found" });
+    }
+
+    // Use the document's title or generate a unique identifier if the title is missing
+    const documentTitle =
+      document.title || `Document ID: ${document._id.toString()}`;
+
+    // Remove the file from Cloudinary if it exists
+    if (document.documentAttach) {
+      const publicId = document.documentAttach.split("/").pop().split(".")[0];
+      await cloudinary.uploader.destroy(publicId);
+    }
+
+    // Delete the document
+    await document.deleteOne();
+
+    // Create a notification with the accurate title
+    const notification = new Notification({
+      userId: req.user._id, // Admin ID or client ID
+      message: `The document "${documentTitle}" has been deleted.`, // Use static title
+    });
+
+    await notification.save();
+
+    res.status(200).json({
+      success: true,
+      message: `Document "${documentTitle}" deleted successfully.`,
+    });
   })
 );
+
+
+
+
 
 
 
@@ -239,6 +231,8 @@ router.delete(
 router.get(
   "/document-id/:id",
   protect, // Middleware to verify user token
+  adminOnly, // Middleware to verify admin privileges
+
   asyncHandler(async (req, res) => {
     try {
       const document = await Document.findById(req.params.id);
@@ -267,10 +261,11 @@ router.get(
 
 
 // Get all documents where renewalPreferences is true
-// Get all documents where renewalPreferences is true
 router.get(
   "/renewal-preferences-true",
   protect, // Middleware to verify user token
+  adminOnly, // Middleware to verify admin privileges
+
   asyncHandler(async (req, res) => {
     try {
       // Fetch documents with renewalPreferences set to true and populate ClientID

@@ -60,45 +60,42 @@ const AllRequests = () => {
     }
   };
 
-  const handleSendForm = async (email, serviceName) => {
-    try {
-      const confirm = window.confirm(
-        `Are you sure you want to send the service form for "${serviceName}" to ${email}?`
-      );
-      if (!confirm) return;
+const handleSendForm = async (email, serviceName) => {
+  try {
+    const confirm = window.confirm(
+      `Are you sure you want to send the service form for "${serviceName}" to ${email}?`
+    );
+    if (!confirm) return;
 
-            await axios.post(
-              `${process.env.REACT_APP_BACKEND_URL}/api/client-service/send-service-form`,
-              { email, serviceName },
-              { withCredentials: true }
-            );
+    await axios.post(
+      `${process.env.REACT_APP_BACKEND_URL}/api/forms/send-form-with-details`,
+      { email, serviceName },
+      {
+        withCredentials: true, // Include authentication token/cookie
+      }
+    );
 
-      const response = await axios.post(
-        `${process.env.REACT_APP_BACKEND_URL}/api/forms/send-form-with-details`,
-        { email, serviceName },
-        {
-          withCredentials: true, // Include authentication token/cookie
-        }
-      );
+    alert(
+      "Service form sent successfully! A notification has been created for the client."
+    );
 
-      alert(response.data.message || "Service form sent successfully!");
+    // Update the local state to set the status to active
+    setData((prevData) =>
+      prevData.map((item) =>
+        item.clientemail === email && item.serviceName === serviceName
+          ? { ...item, status: "active" }
+          : item
+      )
+    );
+  } catch (error) {
+    console.error("Error sending service form:", error);
+    alert(
+      error.response?.data?.message ||
+        "Failed to send the service form. Please try again."
+    );
+  }
+};
 
-      // Update the local state to set the status to active
-      setData((prevData) =>
-        prevData.map((item) =>
-          item.clientemail === email && item.serviceName === serviceName
-            ? { ...item, status: "active" }
-            : item
-        )
-      );
-    } catch (error) {
-      console.error("Error sending service form:", error);
-      alert(
-        error.response?.data?.message ||
-          "Failed to send the service form. Please try again."
-      );
-    }
-  };
 
   const renderStatus = (status) => {
     const badgeStyles = {

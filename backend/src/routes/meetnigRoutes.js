@@ -3,6 +3,7 @@ const authorizeRoles = require("../middlewares/roleMiddleware");
 const Meeting = require("../models/meetingModel");
 const asyncHandler = require("express-async-handler");
 const { protect, adminOnly } = require("../middlewares/authhMiddleware");
+const Notification = require("../models/notificationModel"); 
 
 const router = express.Router();
 
@@ -21,6 +22,7 @@ router.post(
     } = req.body;
 
     const userEmail = req.user.email; // Automatically use the logged-in user's email
+    const userId = req.user._id; // Logged-in user's ID for notification
 
     // Validation
     if (
@@ -60,10 +62,25 @@ router.post(
     });
 
     if (meeting) {
-      res.status(201).json({
-        message: "Meeting scheduled successfully",
-        meeting,
+      // Create a notification for the scheduled meeting
+      const notification = await Notification.create({
+        userId, // Client's user ID
+        message: `Your meeting is scheduled for ${preferredDate} at ${preferredTime}.`,
       });
+
+      if (notification) {
+        res.status(201).json({
+          message: "Meeting scheduled successfully and notification sent.",
+          meeting,
+          notification,
+        });
+      } else {
+        res.status(201).json({
+          message:
+            "Meeting scheduled successfully but failed to send notification.",
+          meeting,
+        });
+      }
     } else {
       res.status(400);
       throw new Error("Failed to schedule meeting");

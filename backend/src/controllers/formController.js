@@ -3,6 +3,7 @@ const Form = require("../models/Form");
 const nodemailer = require("nodemailer");
 const User = require("../models/clientModel");
 const ClientServiceManagement = require("../models/clientServiceManagementModel");
+const Notification = require("../models/notificationModel"); 
 
 // Create a new form
 const createForm = asyncHandler(async (req, res) => {
@@ -22,6 +23,7 @@ const createForm = asyncHandler(async (req, res) => {
   }
 
   try {
+    // Create the form
     const form = new Form({
       servicename,
       serviceDescription,
@@ -30,15 +32,31 @@ const createForm = asyncHandler(async (req, res) => {
 
     await form.save();
 
+    // Create a notification
+    if (!req.user || !req.user._id) {
+      throw new Error(
+        "User authentication is required to create a notification."
+      );
+    }
+
+    const notification = new Notification({
+      userId: req.user._id, // The logged-in admin's ID
+      message: `A new service "${servicename}" has been added.`,
+    });
+
+    await notification.save();
+
     res.status(201).json({
-      message: "Form created successfully",
+      message: "Form created successfully, and notification sent.",
       data: form,
     });
   } catch (error) {
+    console.error("Error creating form:", error);
     res.status(500);
     throw new Error("Failed to create form. Please try again.");
   }
 });
+
 
 // Get all forms
 const getForms = asyncHandler(async (req, res) => {
@@ -70,6 +88,7 @@ const getFormById = asyncHandler(async (req, res) => {
 const deleteForm = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
+  // Find the form by ID
   const form = await Form.findById(id);
 
   if (!form) {
@@ -77,12 +96,36 @@ const deleteForm = asyncHandler(async (req, res) => {
     throw new Error("Form not found.");
   }
 
+  const serviceName = form.servicename; // Store the service name for the notification
+
+  // Delete the form
   await form.deleteOne();
 
+  try {
+    // Create a notification
+    if (!req.user || !req.user._id) {
+      throw new Error(
+        "User authentication is required to create a notification."
+      );
+    }
+
+    const notification = new Notification({
+      userId: req.user._id, // The logged-in admin's ID
+      message: `The service "${serviceName}" has been deleted.`,
+    });
+
+    await notification.save();
+
+    console.log("Notification sent for service deletion.");
+  } catch (error) {
+    console.error("Error creating notification:", error.message);
+  }
+
   res.status(200).json({
-    message: "Form deleted successfully",
+    message: `Service "${serviceName}" deleted successfully, and notification sent.`,
   });
 });
+
 
 
 // Update a form
@@ -115,11 +158,32 @@ const updateForm = asyncHandler(async (req, res) => {
   // Save the updated form
   const updatedForm = await form.save();
 
+  try {
+    // Create a notification
+    if (!req.user || !req.user._id) {
+      throw new Error(
+        "User authentication is required to create a notification."
+      );
+    }
+
+    const notification = new Notification({
+      userId: req.user._id, // The logged-in admin's ID
+      message: `The service "${form.servicename}" has been updated.`,
+    });
+
+    await notification.save();
+
+    console.log("Notification sent for service update.");
+  } catch (error) {
+    console.error("Error creating notification:", error.message);
+  }
+
   res.status(200).json({
-    message: "Form updated successfully",
+    message: "Form updated successfully, and notification sent.",
     data: updatedForm,
   });
 });
+
 
 // Get Service Details by ID
 const getServiceDetails = asyncHandler(async (req, res) => {
@@ -238,7 +302,6 @@ const sendFormWithDetails = asyncHandler(async (req, res) => {
   if (!client.services.includes(form._id)) {
     client.services.push(form._id);
     await client.save();
-    console.log("Updated client services:", client.services); // Add this log
   }
 
   // Fetch the client service entry
@@ -253,6 +316,14 @@ const sendFormWithDetails = asyncHandler(async (req, res) => {
   // Update the status to "active"
   clientService.status = "active";
   await clientService.save();
+
+  // Create a notification for the client
+  const notification = new Notification({
+    userId: client._id,
+    documentId: form._id,
+    message: `The service form for "${serviceName}" has been sent to your email and your profile.`,
+  });
+  await notification.save();
 
   // Send the email (logic unchanged)
   const transporter = nodemailer.createTransport({
@@ -279,7 +350,6 @@ const sendFormWithDetails = asyncHandler(async (req, res) => {
     message: "Service form sent successfully and status updated to active.",
   });
 });
-
 
 const getClientServices = asyncHandler(async (req, res) => {
   const { email } = req.params;

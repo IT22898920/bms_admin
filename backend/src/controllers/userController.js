@@ -2,6 +2,7 @@ const asyncHandler = require("express-async-handler");
 const User = require("../models/clientModel");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
+const Notification = require("../models/notificationModel");
 
 
 // Generate Token
@@ -227,7 +228,6 @@ const getAllClients = asyncHandler(async (req, res) => {
 
 
 const deleteClient = asyncHandler(async (req, res) => {
-  // Check if the requesting user is an admin
   if (req.user.role !== "admin") {
     res.status(403);
     throw new Error("Access denied. Admins only.");
@@ -236,7 +236,6 @@ const deleteClient = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
   try {
-    // Find the client by ID
     const client = await User.findById(id);
 
     if (!client) {
@@ -244,23 +243,40 @@ const deleteClient = asyncHandler(async (req, res) => {
       throw new Error("Client not found.");
     }
 
-    // Ensure the client being deleted has the "client" role
     if (client.role !== "client") {
       res.status(400);
       throw new Error("You can only delete clients.");
     }
 
-    // Delete the client
     await client.deleteOne();
 
+    // Create a notification for the admin
+    try {
+      console.log("Creating notification for admin...");
+      const notification = new Notification({
+        userId: req.user._id, // Admin's user ID
+        message: `Client ${client.name} has been deleted successfully.`,
+      });
+
+      await notification.save();
+      console.log("Notification created successfully!");
+    } catch (notificationError) {
+      console.error("Error creating notification:", notificationError);
+      throw new Error("Failed to create notification.");
+    }
+
     res.status(200).json({
-      message: "Client deleted successfully.",
+      message: "Client deleted successfully, and admin notified.",
     });
   } catch (error) {
+    console.error("Error deleting client:", error); // Log the exact error
     res.status(500);
     throw new Error("Failed to delete client. Please try again later.");
   }
 });
+
+
+
 
 // Get Client Details by ID
 const getClientDetails = asyncHandler(async (req, res) => {

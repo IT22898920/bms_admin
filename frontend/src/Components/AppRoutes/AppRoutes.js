@@ -44,6 +44,7 @@ import AllRequests from "../../Pages/All-Requests/AllRequests";
 import MyRequestForm from "../../Pages/MyRequestForm/MyRequestForm";
 import CorrectionForm from "../../Pages/CorrectionForm/CorrectionForm";
 import NotificationsClient from "../../Pages/NotificationsClient/NotificationsClient";
+import NotificationsAdmin from "../../Pages/NotificationsAdmin/NotificationsAdmin";
 
 function AppRoutes() {
   return (
@@ -63,6 +64,10 @@ function AppRoutes() {
         <Route
           path="/notificationsClient"
           element={<NotificationsClient />}
+        ></Route>
+        <Route
+          path="/admin-notifications"
+          element={<NotificationsAdmin />}
         ></Route>
         <Route path="/correction-form/:id" element={<CorrectionForm />} />
         <Route path="/my-requests" element={<MyRequestForm />}></Route>

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Input, Avatar, Menu, Dropdown, Button, notification } from "antd";
 import { BellOutlined, DownOutlined, SearchOutlined } from "@ant-design/icons";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./AppHeader.css";
 
@@ -104,10 +104,12 @@ const AppHeader = () => {
                 />
               </div>
             </Dropdown>
-            <BellOutlined
-              className="icon notification-icon"
-              style={{ fontSize: "24px", marginLeft: "20px" }}
-            />
+            <Link to="/admin-notifications">
+              <BellOutlined
+                className="icon notification-icon"
+                style={{ fontSize: "24px", marginLeft: "20px" }}
+              />
+            </Link>
           </>
         )}
         <Button
