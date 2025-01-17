@@ -54,9 +54,34 @@ const deleteRole = asyncHandler(async (req, res) => {
     message: "Role deleted successfully",
   });
 });
+const updateRole = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { name } = req.body;
+
+  if (!name) {
+    res.status(400);
+    throw new Error("Role name is required");
+  }
+
+  const role = await Role.findById(id);
+
+  if (!role) {
+    res.status(404);
+    throw new Error("Role not found");
+  }
+
+  role.name = name;
+  await role.save();
+
+  res.status(200).json({
+    message: "Role updated successfully",
+    data: role,
+  });
+});
 
 module.exports = {
   createRole,
   getRoles,
   deleteRole,
+  updateRole,
 };

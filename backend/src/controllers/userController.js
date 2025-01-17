@@ -329,6 +329,52 @@ const getClientServices = asyncHandler(async (req, res) => {
 });
 
 
+const getAllUsersExceptClients = asyncHandler(async (req, res) => {
+  try {
+    // Fetch all users except those with the role of "client", excluding passwords
+    const users = await User.find({ role: { $ne: "client" } }).select(
+      "-password"
+    );
+    res.status(200).json({
+      message: "Users retrieved successfully",
+      data: users,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to retrieve users. Please try again later.",
+      error: error.message,
+    });
+  }
+});
+
+const updateUserStatus = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+
+  if (!status) {
+    res.status(400);
+    throw new Error("Status is required.");
+  }
+
+  try {
+    const user = await User.findById(id);
+
+    if (!user) {
+      res.status(404);
+      throw new Error("User not found.");
+    }
+
+    user.status = status;
+    await user.save();
+
+    res.status(200).json({ message: "Status updated successfully." });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Failed to update status.", error: error.message });
+  }
+});
+
 
 
 
@@ -344,4 +390,6 @@ module.exports = {
   deleteClient,
   getClientDetails,
   getClientServices,
+  getAllUsersExceptClients,
+  updateUserStatus,
 };

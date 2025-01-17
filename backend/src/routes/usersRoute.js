@@ -11,6 +11,8 @@ const {
   deleteClient,
   getClientDetails,
   getClientServices,
+  getAllUsersExceptClients,
+  updateUserStatus,
 } = require("../controllers/userController");
 const { protect, adminOnly } = require("../middlewares/authhMiddleware");
 const router = express.Router();
@@ -31,5 +33,12 @@ router.get(
   getClientDetails
 );
 router.get("/client-services", protect, getClientServices);
+router.get(
+  "/all-users-except-clients",
+  protect,
+  adminOnly,
+  getAllUsersExceptClients
+);
+router.patch("/update-status/:id", protect, adminOnly, updateUserStatus);
 
 module.exports = router;

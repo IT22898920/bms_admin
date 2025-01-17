@@ -1,35 +1,95 @@
-/* User Access Management Section */
+/* General Styling */
+body {
+  font-family: "Arial", sans-serif;
+  background-color: #f8f9fa;
+  margin: 0;
+  padding: 0;
+}
+
+.security-privacy {
+  padding: 20px;
+}
+
+/* Header Section */
+.client-management-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.client-management-header h1 {
+  font-size: 24px;
+  font-weight: bold;
+  color: #333;
+}
+
+.client-management-header p {
+  color: #666;
+  font-size: 14px;
+}
+
+.action-buttons .btn {
+  margin-left: 10px;
+  padding: 8px 16px;
+  font-size: 14px;
+  border-radius: 5px;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.action-buttons .btn-light {
+  background-color: #e9ecef;
+  color: #333;
+}
+
+.action-buttons .btn-light:hover {
+  background-color: #d6d8db;
+}
+
+.action-buttons .btn-primary {
+  background-color: #007bff;
+  color: white;
+}
+
+.action-buttons .btn-primary:hover {
+  background-color: #0056b3;
+}
+
+/* User Access Management */
 .user-access-management {
-  background: #fff;
+  background: white;
   padding: 20px;
   border-radius: 10px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
   margin-bottom: 20px;
 }
 
 .user-access-management h2 {
   font-size: 20px;
   font-weight: bold;
+  color: #333;
   margin-bottom: 15px;
 }
 
 .access-management-table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 20px;
+  margin-top: 10px;
 }
 
 .access-management-table th,
 .access-management-table td {
   text-align: left;
-  padding: 15px;
-  border-bottom: 1px solid #eee;
+  padding: 12px;
+  border: 1px solid #ddd;
 }
 
 .access-management-table th {
-  background-color: #f8f9fa;
+  background-color: #f4f4f4;
+  color: #555;
   font-weight: bold;
-  color: #333;
 }
 
 .access-management-table td {
@@ -39,25 +99,34 @@
 .status {
   font-weight: bold;
   text-transform: capitalize;
-  padding: 5px 12px;
+  padding: 5px 10px;
   border-radius: 20px;
-  display: inline-block;
   font-size: 14px;
+  display: inline-block;
 }
 
 .status.active {
   background-color: #28a745;
-  color: #fff;
+  color: white;
 }
 
 .status.suspend {
-  color: #dc3545;
   background-color: #f8d7da;
+  color: #dc3545;
 }
 
+.access-management-table select {
+  padding: 8px 10px;
+  font-size: 14px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+}
+
+/* Buttons Section */
 .user-actions {
   display: flex;
   gap: 15px;
+  margin-top: 15px;
 }
 
 .user-actions .btn {
@@ -65,46 +134,35 @@
   font-size: 14px;
   border-radius: 5px;
   cursor: pointer;
+  transition: background-color 0.3s ease;
 }
 
 .user-actions .btn-primary {
-  background-color: #28a745;
+  background-color: #007bff;
   color: white;
   border: none;
-  box-shadow: 0 2px 5px rgba(40, 167, 69, 0.3);
-  transition: all 0.3s ease;
 }
 
 .user-actions .btn-primary:hover {
-  background-color: #218838;
+  background-color: #0056b3;
 }
 
-
-.btn btn-re{
-  width: 100px;
-  height: 50px;
+.user-actions .btn-secondary {
+  background-color: #6c757d;
+  color: white;
+  border: none;
 }
 
 .user-actions .btn-secondary:hover {
-  background-color: #e2e6ea;
-}
-.btn-secondary {
-  height: 40px !important;
-}
-.user-actions .btn-secondary {
-  background-color: #748ddd;
-  color: white;
-  border: none;
-  box-shadow: 0 2px 5px rgba(40, 167, 69, 0.3);
-  transition: all 0.3s ease;
+  background-color: #5a6268;
 }
 
-
+/* Authentication Modes */
 .authentication-modes {
-  background: #fff;
+  background: white;
   padding: 20px;
   border-radius: 10px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
   margin-bottom: 20px;
 }
 
@@ -127,53 +185,6 @@
   color: #333;
 }
 
-.toggle-switch {
-  width: 40px;
-  height: 20px;
-  background: #ccc;
-  border-radius: 10px;
-  position: relative;
-  cursor: pointer;
-  transition: background 0.3s ease;
-}
-
-.toggle-switch::before {
-  content: "";
-  width: 18px;
-  height: 18px;
-  background: white;
-  border-radius: 50%;
-  position: absolute;
-  top: 1px;
-  left: 2px;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.toggle-switch:checked {
-  background: #28a745;
-}
-
-.toggle-switch:checked::before {
-  transform: translateX(20px);
-}
-
-.btn-primary {
-  background-color: #007bff;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  padding: 10px 20px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background 0.3s ease;
-}
-
-.btn-primary:hover {
-  background-color: #0056b3;
-}
-
-/* Toggle Switch */
 .switch {
   position: relative;
   display: inline-block;
@@ -194,9 +205,9 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #336d79; /* Blue shade */
+  background-color: #ccc;
   transition: 0.4s;
-  border-radius: 20px; /* Rounded edges */
+  border-radius: 20px;
 }
 
 .slider:before {
@@ -208,13 +219,38 @@
   bottom: 3px;
   background-color: white;
   transition: 0.4s;
-  border-radius: 50%; /* Circle for the toggle */
+  border-radius: 50%;
 }
 
 input:checked + .slider {
-  background-color: #007bff; /* Change to active blue color */
+  background-color: #007bff;
 }
 
 input:checked + .slider:before {
-  transform: translateX(20px); /* Move toggle circle */
+  transform: translateX(20px);
+}
+
+/* Security Alerts */
+.security-alerts {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 20px;
+}
+
+.security-alerts h2 {
+  font-size: 20px;
+  font-weight: bold;
+  margin-bottom: 15px;
+}
+
+.security-alerts p {
+  font-size: 16px;
+  color: #555;
+}
+
+.security-alerts b {
+  font-weight: bold;
+  color: #333;
 }

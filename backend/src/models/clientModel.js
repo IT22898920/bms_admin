@@ -49,7 +49,13 @@ const clientSchema = new mongoose.Schema(
       type: Object,
       // address, state, country
     },
+    status: {
+      type: String,
+      default: "Active",
+      enum: ["Active", "Suspended"],
+    },
   },
+
   {
     timestamps: true,
   }

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   DownloadOutlined,
   FilterOutlined,
@@ -6,8 +6,60 @@ import {
 } from "@ant-design/icons";
 import "./SecurityPrivacy.css";
 import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
 
 const SecurityPrivacy = () => {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Fetch users from the backend
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const response = await axios.get(
+          `${process.env.REACT_APP_BACKEND_URL}/api/users/all-users-except-clients`,
+          { withCredentials: true }
+        );
+        setUsers(response.data.data);
+      } catch (error) {
+        setError("Failed to fetch users. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUsers();
+  }, []);
+  const updateUserStatus = async (userId, newStatus) => {
+    try {
+      const response = await axios.patch(
+        `${process.env.REACT_APP_BACKEND_URL}/api/users/update-status/${userId}`,
+        { status: newStatus },
+        { withCredentials: true }
+      );
+
+      // Update the user list with the new status
+      setUsers((prevUsers) =>
+        prevUsers.map((user) =>
+          user._id === userId ? { ...user, status: newStatus } : user
+        )
+      );
+
+      alert(response.data.message || "Status updated successfully!");
+    } catch (error) {
+      alert("Failed to update status. Please try again.");
+    }
+  };
+
+  if (loading) {
+    return <p>Loading...</p>;
+  }
+
+  if (error) {
+    return <p className="error">{error}</p>;
+  }
+
   return (
     <div className="security-privacy">
       {/* Header Section */}
@@ -35,27 +87,38 @@ const SecurityPrivacy = () => {
             <tr>
               <th>User Name</th>
               <th>Role</th>
-              <th>Last Login</th>
+              <th>Email</th>
               <th>Status</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>Alice Smith</td>
-              <td>Admin</td>
-              <td>09/01/2024</td>
-              <td className="status active">Active</td> {/* Green background */}
-            </tr>
-            <tr>
-              <td>Alice Smith</td>
-              <td>Renter</td>
-              <td>09/01/2024</td>
-              <td className="status suspend">Suspend</td> {/* Red text */}
-            </tr>
+            {users.map((user) => (
+              <tr key={user._id}>
+                <td>{user.name}</td>
+                <td>{user.role}</td>
+                <td>{user.email}</td>
+                <td
+                  className={`status ${
+                    user.status === "Active" ? "active" : "suspend"
+                  }`}
+                >
+                  {user.status || "Active"}
+                </td>
+                <td>
+                  <select
+                    value={user.status || "Active"}
+                    onChange={(e) => updateUserStatus(user._id, e.target.value)}
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Suspended">Suspended</option>
+                  </select>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
         <div className="user-actions">
-          <button className="btn btn-primary">Edit Role</button>
           <button
             className="btn btn-secondary"
             style={{
@@ -66,7 +129,7 @@ const SecurityPrivacy = () => {
             Revoke Access
           </button>
           <Link to="/admin/CreateRole">
-            <button className="btn btn-primary">Create Role</button>
+            <button className="btn btn-primary">Create/Edit/Delete Role</button>
           </Link>
         </div>
       </div>
