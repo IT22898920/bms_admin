@@ -2,6 +2,7 @@ const asyncHandler = require("express-async-handler");
 const User = require("../models/clientModel");
 const jwt = require("jsonwebtoken");
 
+// Middleware to protect routes by ensuring the user is authenticated
 const protect = asyncHandler(async (req, res, next) => {
   const token = req.cookies.token;
 
@@ -27,13 +28,32 @@ const protect = asyncHandler(async (req, res, next) => {
   }
 });
 
+// Middleware for admin-only access
 const adminOnly = (req, res, next) => {
   if (req.user && req.user.role === "admin") {
     next();
   } else {
-    res.status(401);
+    res.status(403);
     throw new Error("Not authorized as an admin");
   }
 };
 
-module.exports = { protect, adminOnly };
+// Middleware to allow specific manager roles
+const allowManagers = (...allowedRoles) => {
+  return (req, res, next) => {
+    if (req.user && allowedRoles.includes(req.user.role)) {
+      next();
+    } else {
+      res.status(403);
+      throw new Error(
+        `Access denied. Allowed roles: ${allowedRoles.join(", ")}`
+      );
+    }
+  };
+};
+
+module.exports = {
+  protect,
+  adminOnly,
+  allowManagers,
+};

@@ -5,6 +5,7 @@ import {
   UploadOutlined,
 } from "@ant-design/icons";
 import "./SecurityPrivacy.css";
+import { Link, useNavigate } from "react-router-dom";
 
 const SecurityPrivacy = () => {
   return (
@@ -64,6 +65,9 @@ const SecurityPrivacy = () => {
           >
             Revoke Access
           </button>
+          <Link to="/admin/CreateRole">
+            <button className="btn btn-primary">Create Role</button>
+          </Link>
         </div>
       </div>
 

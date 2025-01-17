@@ -40,7 +40,17 @@ const Login = () => {
       if (role === "admin") {
         navigate("/admin/dashboard"); // Redirect admin to the dashboard
       } else if (role === "client") {
-        navigate("/register-user-home"); // Redirect client to their home page
+        navigate("/register-user-home"); 
+      } else if (role === "ScheduledMeetings") {
+        navigate("/admin/SheduleList"); 
+      } else if (role === "KYC_Management") {
+        navigate("/admin/compliance-management/kyc-management");
+      } else if (role === "BRN_Tracking") {
+        navigate("/admin/compliance-management/brn-tracking");
+      } else if (role === "ComplianceDocumentation") {
+        navigate("/admin/compliance-management/compliance-documentation");
+      } else if (role === "RegulatoryMonitoring") {
+        navigate("/admin/compliance-management/regulatory-monitoring");
       } else {
         toast.error("Unknown role. Please contact support.");
       }

@@ -40,6 +40,7 @@ const upload = multer({
 router.post(
   "/create",
   protect, // Middleware to verify user token
+  
   upload.single("documentAttach"), // Middleware for file upload
   asyncHandler(async (req, res) => {
     try {
@@ -231,7 +232,7 @@ router.delete(
 router.get(
   "/document-id/:id",
   protect, // Middleware to verify user token
-  adminOnly, // Middleware to verify admin privileges
+  // adminOnly, // Middleware to verify admin privileges
 
   asyncHandler(async (req, res) => {
     try {
@@ -264,7 +265,7 @@ router.get(
 router.get(
   "/renewal-preferences-true",
   protect, // Middleware to verify user token
-  adminOnly, // Middleware to verify admin privileges
+  // adminOnly, // Middleware to verify admin privileges
 
   asyncHandler(async (req, res) => {
     try {
@@ -328,7 +329,7 @@ const sendNotificationToClient = async (
 router.put(
   "/verify-document/:id",
   protect, // Middleware to ensure user is authenticated
-  adminOnly, // Middleware to ensure user is an admin
+  // adminOnly, // Middleware to ensure user is an admin
   asyncHandler(async (req, res) => {
     try {
       const { id } = req.params; // Document ID

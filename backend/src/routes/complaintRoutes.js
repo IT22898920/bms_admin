@@ -4,7 +4,11 @@ const cloudinary = require("cloudinary").v2;
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const Complaint = require("../models/complaintModel"); // Complaint model
 const asyncHandler = require("express-async-handler");
-const { protect, adminOnly } = require("../middlewares/authhMiddleware");
+const {
+  protect,
+  adminOnly,
+  allowManagers,
+} = require("../middlewares/authhMiddleware");
 const Notification = require("../models/notificationModel"); // Import Notification model
 
 
@@ -97,156 +101,74 @@ router.post(
 
 
 
-// Default status mapping for specific complaint subjects
-// const defaultStatusMapping = {
-//   "KYC Management": "pending",
-//   "BRN Tracking": "pending",
-//   "Compliance Documentation": "pending",
-//   // "Regulatory Monitoring" has no default status
-// };
-
-// // POST route to create a new complaint
-// router.post(
-//   "/submit-complaint",
-//   verifyToken,
-//   authorizeRoles("user"),
-//   upload.single("fileAttachment"),
-//   async (req, res) => {
-//     try {
-//       const {
-//         firstName,
-//         lastName,
-//         email,
-//         contactNumber,
-//         complaintSubject,
-//         complaintDetails,
-//       } = req.body;
-
-//       // Validate the complaintSubject
-//       const validSubjects = Object.keys(defaultStatusMapping);
-//       if (
-//         !validSubjects.includes(complaintSubject) &&
-//         complaintSubject !== "Regulatory Monitoring"
-//       ) {
-//         return res
-//           .status(400)
-//           .json({ message: "Invalid complaint subject provided" });
-//       }
-
-//       // Determine default status (exclude for Regulatory Monitoring)
-//       const status =
-//         complaintSubject === "Regulatory Monitoring"
-//           ? undefined
-//           : defaultStatusMapping[complaintSubject];
-
-//       // Save file path from Cloudinary (if file is uploaded)
-//       const fileAttachment = req.file ? req.file.path : null;
-
-//       // Create a new complaint
-//       const complaint = new Complaint({
-//         firstName,
-//         lastName,
-//         email,
-//         contactNumber,
-//         complaintSubject,
-//         complaintDetails,
-//         fileAttachment,
-//         ...(status && { status }), // Only include status if it's defined
-//       });
-
-//       await complaint.save();
-
-//       res.status(201).json({
-//         message: "Complaint created successfully",
-//         complaint: {
-//           firstName,
-//           lastName,
-//           email,
-//           contactNumber,
-//           complaintSubject,
-//           complaintDetails,
-//           fileAttachment,
-//           //status: status  // If no status defined
-//         },
-//       });
-//     } catch (error) {
-//       console.error(error);
-//       res.status(500).json({ message: "Failed to create complaint", error });
-//     }
-//   }
-// );
-
-// // GET route to fetch all complaints
-// router.get("/all-complaint", async (req, res) => {
-//   try {
-//     const complaints = await Complaint.find();
-//     res.status(200).json(complaints);
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({ message: "Failed to fetch complaints", error });
-//   }
-// });
-
-// // GET route to fetch a single complaint by ID
-// router.get("/complaint-id/:id", async (req, res) => {
-//   try {
-//     const complaint = await Complaint.findById(req.params.id);
-//     if (!complaint) {
-//       return res.status(404).json({ message: "Complaint not found" });
-//     }
-//     res.status(200).json(complaint);
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({ message: "Failed to fetch complaint", error });
-//   }
-// });
 
 
-router.get("/filter/:subject", protect,adminOnly, async (req, res) => {
-  try {
-    const subject = req.params.subject;
+router.get(
+  "/filter/:subject",
+  protect,
+  allowManagers(
+    "admin",
+    "KYC_Management",
+    "BRN_Tracking",
+    "RegulatoryMonitoring",
+    "ComplianceDocumentation",
+  ),
+  async (req, res) => {
+    try {
+      const subject = req.params.subject;
 
-    // Validate the subject
-    const validSubjects = [
-      "KYC Management",
-      "BRN Tracking",
-      "Compliance Documentation",
-      "Regulatory Monitoring",
-    ];
+      // Mapping roles to their allowed subjects
+      const roleSubjectMap = {
+        admin: [
+          "KYC Management",
+          "BRN Tracking",
+          "Compliance Documentation",
+          "Regulatory Monitoring",
+        ],
+        KYC_Management: ["KYC Management"],
+        BRN_Tracking: ["BRN Tracking"],
+        RegulatoryMonitoring: ["Regulatory Monitoring"],
+        ComplianceDocumentation: ["Compliance Documentation"],
+      };
 
-    if (!validSubjects.includes(subject)) {
-      return res
-        .status(400)
-        .json({ message: "Invalid complaint subject provided" });
+      // Get the allowed subjects for the user's role
+      const allowedSubjects = roleSubjectMap[req.user.role] || [];
+
+      // Check if the requested subject is valid for the user's role
+      if (!allowedSubjects.includes(subject)) {
+        return res.status(403).json({
+          message: `You are not authorized to access complaints for ${subject}`,
+        });
+      }
+
+      // Fetch complaints matching the subject
+      const complaints = await Complaint.find({ complaintSubject: subject });
+
+      if (complaints.length === 0) {
+        return res
+          .status(404)
+          .json({ message: `No complaints found for ${subject}` });
+      }
+
+      // Only return the desired fields
+      const result = complaints.map((complaint) => ({
+        firstName: complaint.firstName,
+        email: complaint.email,
+        contactNumber: complaint.contactNumber,
+        complaintSubject: complaint.complaintSubject,
+        complaintDetails: complaint.complaintDetails,
+        fileAttachment: complaint.fileAttachment,
+        status: complaint.status || "No default status", // In case no status is assigned
+      }));
+
+      res.status(200).json(result);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ message: "Failed to fetch complaints", error });
     }
-
-    // Fetch complaints matching the subject
-    const complaints = await Complaint.find({ complaintSubject: subject });
-
-    if (complaints.length === 0) {
-      return res
-        .status(404)
-        .json({ message: `No complaints found for ${subject}` });
-    }
-
-    // Only return the desired fields: firstName, email, contactNumber, complaintSubject, and status
-    const result = complaints.map((complaint) => ({
-      firstName: complaint.firstName,
-      email: complaint.email,
-      contactNumber: complaint.contactNumber,
-      complaintSubject: complaint.complaintSubject,
-      complaintDetails: complaint.complaintDetails,
-      fileAttachment: complaint.fileAttachment,
-
-      status: complaint.status || "No default status", // In case no status is assigned
-    }));
-
-    res.status(200).json(result);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Failed to fetch complaints", error });
   }
-});
+);
+
 const createComplaintNotification = async (userId, complaintId) => {
   const complaint = await Complaint.findById(complaintId);
   if (!complaint) {

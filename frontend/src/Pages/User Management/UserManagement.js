@@ -117,6 +117,8 @@ const UserManagement = () => {
           <tr>
             <th>Email</th>
             <th>Description</th>
+            <th>Start Date</th>
+            <th>Due Date</th>
             <th>Action</th>
           </tr>
         </thead>
@@ -125,6 +127,8 @@ const UserManagement = () => {
             <tr key={data._id}>
               <td>{data.email}</td>
               <td>{data.taskDescription}</td>
+              <td>{new Date(data.startDate).toLocaleDateString()}</td>
+              <td>{new Date(data.dueDate).toLocaleDateString()}</td>
               <td className="action-column">
                 <button
                   className="icon-btn"

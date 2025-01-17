@@ -2,7 +2,11 @@ const express = require("express");
 const authorizeRoles = require("../middlewares/roleMiddleware");
 const Meeting = require("../models/meetingModel");
 const asyncHandler = require("express-async-handler");
-const { protect, adminOnly } = require("../middlewares/authhMiddleware");
+const {
+  protect,
+  adminOnly,
+  allowManagers,
+} = require("../middlewares/authhMiddleware");
 const Notification = require("../models/notificationModel"); 
 
 const router = express.Router();
@@ -92,7 +96,7 @@ router.post(
 router.get(
   "/all-meetings",
   protect, // Ensure the user is authenticated
-  adminOnly, // Ensure the user is an admin
+  allowManagers("admin", "ScheduledMeetings"),
   asyncHandler(async (req, res) => {
     try {
       const meetings = await Meeting.find(); // Fetch all meetings
@@ -110,32 +114,6 @@ router.get(
 
 
   
-//   // Retrieve a meeting by ID
-//   router.get(
-//     "/get-meeting/:id",
-//     verifyToken,
-//     authorizeRoles("client"),
-//     async (req, res) => {
-//       try {
-//         const { id } = req.params; // Get the ID from the request parameters
-//         const meeting = await Meeting.findById(id); // Find the meeting by ID
 
-//         if (!meeting) {
-//           return res.status(404).json({ message: "Meeting not found." });
-//         }
-
-//         res.status(200).json({
-//           message: "Meeting retrieved successfully.",
-//           meeting,
-//         });
-//       } catch (error) {
-//         console.error("Error retrieving meeting:", error);
-//         res.status(500).json({
-//           message: "Internal server error.",
-//           error: error.message,
-//         });
-//       }
-//     }
-//   );
 
 module.exports = router;

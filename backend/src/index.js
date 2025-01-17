@@ -15,6 +15,7 @@ const usersRoutes = require("./routes/usersRoute");
 const formRoutes = require("./routes/formRoutes");
 const clientServiceManagementRoutes = require("./routes/clientServiceManagementRoutes");
 const notificationsRoutes = require("./routes/notificationRoutes"); // Adjust path as needed
+const roleRoutes = require("./routes/roleRoutes"); // Adjust path as needed
 
 const cookieParser = require("cookie-parser");
 const errorHandler = require("./middlewares/errorMiddleware");
@@ -45,6 +46,7 @@ app.use("/api/super-admin", userRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/clients", clientRoutes);
 app.use("/api/roles-task", roleTaskRoutes);
+
 app.use("/api/security-privacy", securityPrivacyRoutes);
 app.use("/api/meeting-schedule", meetingSchedule);
 app.use("/api/complaint", complaintRoutes);
@@ -54,6 +56,7 @@ app.use("/api/forms", formRoutes);
 app.use("/api/client-service", clientServiceManagementRoutes);
 
 app.use("/api/notifications", notificationsRoutes);
+app.use("/api/role", roleRoutes);
 
 // Error Middleware
 app.use(errorHandler);

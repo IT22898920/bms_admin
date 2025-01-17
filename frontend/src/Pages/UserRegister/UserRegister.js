@@ -1,13 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
 import styles from "../auth/auth.module.scss";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import registerImg from "../../assets/register.png";
 import Card from "../../Components/card/Card";
 import Loader from "../../Components/loader/Loader";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { useNavigate } from "react-router-dom";
 
 const initialState = {
   name: "",
@@ -21,8 +20,26 @@ const UserRegister = () => {
   const [formData, setFormData] = useState(initialState);
   const { name, email, password, cPassword, role } = formData;
   const [isLoading, setIsLoading] = useState(false);
+  const [roles, setRoles] = useState([]); // State to store roles
 
   const navigate = useNavigate();
+
+  // Fetch roles from the backend
+  useEffect(() => {
+    const fetchRoles = async () => {
+      try {
+        const response = await axios.get(
+          `${process.env.REACT_APP_BACKEND_URL}/api/role`,
+          { withCredentials: true }
+        );
+        setRoles(response.data.data || []); // Ensure roles is always an array
+      } catch (error) {
+        toast.error("Failed to fetch roles. Please try again.");
+      }
+    };
+
+    fetchRoles();
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -52,6 +69,7 @@ const UserRegister = () => {
     }
 
     const userData = { name, email, password, role };
+    console.log(userData); // Debug: Ensure all data is correct
 
     try {
       setIsLoading(true);
@@ -123,12 +141,11 @@ const UserRegister = () => {
                 required
               >
                 <option value="">Select Role</option>
-                <option value="a">a</option>
-                <option value="b">b</option>
-                <option value="c">c</option>
-                <option value="d">d</option>
-                <option value="e">e</option>
-                <option value="f">f</option>
+                {roles.map((role) => (
+                  <option key={role._id} value={role.name}>
+                    {role.name}
+                  </option>
+                ))}
               </select>
               <button type="submit" className="--btn --btn-primary --btn-block">
                 Register

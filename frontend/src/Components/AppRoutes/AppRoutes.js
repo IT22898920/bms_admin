@@ -45,6 +45,7 @@ import MyRequestForm from "../../Pages/MyRequestForm/MyRequestForm";
 import CorrectionForm from "../../Pages/CorrectionForm/CorrectionForm";
 import NotificationsClient from "../../Pages/NotificationsClient/NotificationsClient";
 import NotificationsAdmin from "../../Pages/NotificationsAdmin/NotificationsAdmin";
+import CreateRole from "../../Pages/CreateRole/CreateRole";
 
 function AppRoutes() {
   return (
@@ -79,6 +80,7 @@ function AppRoutes() {
           path="/admin/update-service/:serviceId"
           element={<UpdateServiceForm />}
         />
+        <Route path="/admin/CreateRole" element={<CreateRole />} />
         <Route
           path="/admin/service-management"
           element={<ServiceManagement />}

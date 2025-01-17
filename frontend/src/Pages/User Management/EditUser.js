@@ -14,15 +14,40 @@ const EditUser = () => {
   const [formData, setFormData] = useState({
     email: taskData?.email || "",
     taskDescription: taskData?.taskDescription || "",
-    startDate: taskData?.startDate?.split("T")[0] || "",
-    dueDate: taskData?.dueDate?.split("T")[0] || "",
+    startDate: taskData?.startDate ? taskData.startDate.split("T")[0] : "",
+    dueDate: taskData?.dueDate ? taskData.dueDate.split("T")[0] : "",
     priority: taskData?.priority || "",
+    role: taskData?.role || "", // Include role in initial form data
   });
 
+  const [roles, setRoles] = useState([]); // State to hold roles
+  const [isLoading, setIsLoading] = useState(false); // Loading state for form submission
+
+  // Fetch roles from backend
+  useEffect(() => {
+    const fetchRoles = async () => {
+      try {
+        const response = await axios.get(
+          `${process.env.REACT_APP_BACKEND_URL}/api/roles-task/roles`,
+          { withCredentials: true }
+        );
+        setRoles(response.data.data); // Populate roles state
+      } catch (error) {
+        message.error(
+          error.response?.data?.message ||
+            "Failed to fetch roles. Please try again."
+        );
+      }
+    };
+
+    fetchRoles();
+  }, []);
+
+  // Redirect if no task data is passed
   useEffect(() => {
     if (!taskData) {
       message.error("No task data found!");
-      navigate("/user-management"); // Redirect back if no task data
+      navigate("/admin/user-management"); // Redirect back if no task data
     }
   }, [taskData, navigate]);
 
@@ -36,19 +61,28 @@ const EditUser = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Validation: Ensure start date is before due date
+    if (new Date(formData.startDate) > new Date(formData.dueDate)) {
+      message.error("Start date must be before the due date");
+      return;
+    }
+
     try {
+      setIsLoading(true); // Start loading
       const response = await axios.put(
         `${process.env.REACT_APP_BACKEND_URL}/api/roles-task/update-role-task/${taskData._id}`,
         formData,
         { withCredentials: true }
       );
 
-      message.success(response.data.message); // Success notification
+      message.success(response.data.message || "Task updated successfully!"); // Success notification
       navigate("/admin/user-management/all-users"); // Redirect back to user management
     } catch (error) {
       message.error(
         error.response?.data?.message || "Failed to update the task. Try again."
       );
+    } finally {
+      setIsLoading(false); // Stop loading
     }
   };
 
@@ -62,6 +96,7 @@ const EditUser = () => {
       <div className="assignment-form">
         <h2>Edit Assignment</h2>
         <form onSubmit={handleSubmit}>
+          {/* Email Field */}
           <div className="form-group">
             <label htmlFor="email">
               User Email<span>*</span>
@@ -78,6 +113,29 @@ const EditUser = () => {
             />
           </div>
 
+          {/* Role Dropdown */}
+          <div className="form-group">
+            <label htmlFor="role">
+              Role<span>*</span>
+            </label>
+            <select
+              id="role"
+              name="role"
+              className="form-control"
+              value={formData.role}
+              onChange={handleChange}
+              required
+            >
+              <option value="">Select Role</option>
+              {roles.map((role) => (
+                <option key={role._id} value={role.name}>
+                  {role.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Task Description */}
           <div className="form-group">
             <label htmlFor="taskDescription">
               Task Description<span>*</span>
@@ -94,6 +152,7 @@ const EditUser = () => {
             ></textarea>
           </div>
 
+          {/* Start Date and Due Date */}
           <div className="form-row">
             <div className="form-group">
               <label htmlFor="startDate">
@@ -125,6 +184,7 @@ const EditUser = () => {
             </div>
           </div>
 
+          {/* Priority Dropdown */}
           <div className="form-group">
             <label htmlFor="priority">
               Priority Level<span>*</span>
@@ -144,14 +204,19 @@ const EditUser = () => {
             </select>
           </div>
 
+          {/* Actions */}
           <div className="form-actions">
-            <button type="submit" className="btn btn-primary">
-              Update Task
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={isLoading}
+            >
+              {isLoading ? "Updating..." : "Update Task"}
             </button>
             <button
               type="button"
               className="btn btn-light"
-              onClick={() => navigate("/user-management")}
+              onClick={() => navigate("/admin/user-management")}
             >
               Cancel
             </button>
