@@ -3,9 +3,6 @@ import {
   DownloadOutlined,
   FilterOutlined,
   UploadOutlined,
-  DeleteOutlined,
-  EyeOutlined,
-  EllipsisOutlined,
   LeftOutlined,
   RightOutlined,
 } from "@ant-design/icons";
@@ -16,18 +13,26 @@ const BRNTracking = () => {
   const [kycData, setKycData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // Search filtering
   const [filteredData, setFilteredData] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Items per page & current page for pagination
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Complaint details dialog
   const [selectedComplaintDetails, setSelectedComplaintDetails] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  // Fetch KYC data from the backend
+  // --- Fetch KYC data from the backend ---
   const fetchKycData = async () => {
     try {
       const response = await axios.get(
         `${process.env.REACT_APP_BACKEND_URL}/api/complaint/filter/BRN Tracking`,
         {
-          withCredentials: true, // Include credentials for secure endpoints
+          withCredentials: true,
         }
       );
       setKycData(response.data);
@@ -40,33 +45,86 @@ const BRNTracking = () => {
     }
   };
 
-  // Call fetchKycData on component mount
+  // Fetch on component mount
   useEffect(() => {
     fetchKycData();
   }, []);
 
-  // Filter data based on search query
+  // --- Filter data by search query ---
   useEffect(() => {
-    if (searchQuery) {
+    if (searchQuery.trim()) {
+      const searchLower = searchQuery.toLowerCase();
       const filtered = kycData.filter((item) =>
-        item.firstName.toLowerCase().includes(searchQuery.toLowerCase())
+        item.firstName?.toLowerCase().includes(searchLower)
       );
       setFilteredData(filtered);
+      setCurrentPage(1); // Reset to page 1 after a new search
     } else {
       setFilteredData(kycData);
     }
   }, [searchQuery, kycData]);
 
-  // Handle opening the dialog with complaint details
-  const handleViewComplaint = (details) => {
-    setSelectedComplaintDetails(details);
-    setIsDialogOpen(true);
+  // --- Pagination calculations ---
+  const totalItems = filteredData.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+
+  // For slicing array based on currentPage & itemsPerPage
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const displayedData = filteredData.slice(startIndex, endIndex);
+
+  // Move to a different page
+  const handlePageChange = (newPage) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
   };
 
-  // Handle closing the dialog
+  // Change how many items are shown per page
+  const handleItemsPerPageChange = (e) => {
+    setItemsPerPage(Number(e.target.value));
+    setCurrentPage(1);
+  };
+
+  // --- Handle the dialog with complaint details ---
+  const handleViewComplaint = (details) => {
+    setSelectedComplaintDetails(details || "");
+    setIsDialogOpen(true);
+  };
   const handleCloseDialog = () => {
     setSelectedComplaintDetails("");
     setIsDialogOpen(false);
+  };
+
+  // --- CSV Export of the filtered data ---
+  const handleExport = () => {
+    if (!filteredData.length) {
+      alert("No data to export");
+      return;
+    }
+
+    // Example columns; adjust as needed:
+    const headers = ["ID", "ClientName", "BRNStatus", "LastUpdate"];
+    const rows = filteredData.map((row) => [
+      row.id ?? "",
+      row.firstName ?? "",
+      row.status ?? "",
+      row.lastUpdate ?? "",
+    ]);
+
+    const csvContent = [headers, ...rows]
+      .map((arr) => arr.join(","))
+      .join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const csvUrl = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = csvUrl;
+    link.setAttribute("download", "BRN_Tracking_Export.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   if (loading) return <p>Loading...</p>;
@@ -112,13 +170,20 @@ const BRNTracking = () => {
         </select>
       </div>
 
+      {/* Export bar & pagination controls */}
       <div className="export-bar">
-        <select className="results-count">
-          <option>10</option>
-          <option>20</option>
-          <option>30</option>
+        {/* Items per page */}
+        <select
+          className="results-count"
+          value={itemsPerPage}
+          onChange={handleItemsPerPageChange}
+        >
+          <option value={10}>10</option>
+          <option value={20}>20</option>
+          <option value={30}>30</option>
         </select>
 
+        {/* Search & Export */}
         <div style={{ display: "flex", flex: 2, alignItems: "center" }}>
           <input
             type="text"
@@ -127,13 +192,13 @@ const BRNTracking = () => {
             onChange={(e) => setSearchQuery(e.target.value)}
             className="custom-search-input"
           />
-
-          <button className="export-btn">
+          <button className="export-btn" onClick={handleExport}>
             <DownloadOutlined /> Export
           </button>
         </div>
       </div>
 
+      {/* Table */}
       <table className="kyc-table">
         <thead>
           <tr>
@@ -149,7 +214,7 @@ const BRNTracking = () => {
           </tr>
         </thead>
         <tbody>
-          {filteredData.map((data, index) => (
+          {displayedData.map((data, index) => (
             <tr key={index}>
               <td>
                 <input type="checkbox" />
@@ -184,20 +249,23 @@ const BRNTracking = () => {
         </tbody>
       </table>
 
+      {/* Pagination */}
       <div className="pagination">
-        <span>Showing 7 of 15 Transactions</span>
+        <span>
+          Showing {endIndex > totalItems ? totalItems : endIndex} of{" "}
+          {totalItems} Transactions
+        </span>
         <div className="page-buttons">
-          <button>
+          <button onClick={() => handlePageChange(currentPage - 1)}>
             <LeftOutlined />
           </button>
-          <button className="active">1</button>
-          <button>2</button>
-          <button>3</button>
-          <button>
+          <button className="active">{currentPage}</button>
+          <button onClick={() => handlePageChange(currentPage + 1)}>
             <RightOutlined />
           </button>
         </div>
       </div>
+
       {/* Dialog Box for Complaint Details */}
       {isDialogOpen && (
         <div className="dialog-overlay">

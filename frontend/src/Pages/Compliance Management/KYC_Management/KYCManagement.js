@@ -15,6 +15,11 @@ import axios from "axios";
 const KYCManagement = () => {
   const [kycData, setKycData] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
+
+  // 1. Pagination states
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [currentPage, setCurrentPage] = useState(1);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -27,11 +32,11 @@ const KYCManagement = () => {
       const response = await axios.get(
         `${process.env.REACT_APP_BACKEND_URL}/api/complaint/filter/KYC Management`,
         {
-          withCredentials: true, // Include credentials for secure endpoints
+          withCredentials: true,
         }
       );
       setKycData(response.data);
-      setFilteredData(response.data);
+      setFilteredData(response.data); // Make a copy for filtered view
       setLoading(false);
     } catch (err) {
       console.error("Error fetching KYC data:", err);
@@ -49,13 +54,36 @@ const KYCManagement = () => {
   useEffect(() => {
     if (searchQuery) {
       const filtered = kycData.filter((item) =>
-        item.firstName.toLowerCase().includes(searchQuery.toLowerCase())
+        item.firstName?.toLowerCase().includes(searchQuery.toLowerCase())
       );
       setFilteredData(filtered);
+      setCurrentPage(1); // reset to page 1 if we run a new search
     } else {
       setFilteredData(kycData);
     }
   }, [searchQuery, kycData]);
+
+  // --- Pagination Calculations ---
+  const totalItems = filteredData.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  // Calculate indexes for slicing
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  // Ensure we don't exceed totalItems
+  const displayedData = filteredData.slice(startIndex, endIndex);
+
+  // Handle page changes
+  const handlePageChange = (newPage) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
+
+  // When the user picks a new itemsPerPage from <select>
+  const handleItemsPerPageChange = (e) => {
+    setItemsPerPage(Number(e.target.value));
+    setCurrentPage(1);
+  };
 
   // Handle opening the dialog with complaint details
   const handleViewComplaint = (details) => {
@@ -69,6 +97,35 @@ const KYCManagement = () => {
     setIsDialogOpen(false);
   };
 
+  // Export to CSV
+  const handleExport = () => {
+    if (!filteredData.length) {
+      alert("No data to export");
+      return;
+    }
+
+    const headers = ["ID", "ClientName", "KYCStatus", "LastUpdate"];
+    const rows = filteredData.map((row) => [
+      row.id ?? "",
+      row.firstName ?? "",
+      row.status ?? "",
+      row.lastUpdate ?? "",
+    ]);
+
+    const csvContent = [headers, ...rows]
+      .map((arr) => arr.join(","))
+      .join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const csvUrl = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = csvUrl;
+    link.setAttribute("download", "KYC_export.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   if (loading) return <p>Loading...</p>;
   if (error) return <p>{error}</p>;
@@ -113,11 +170,16 @@ const KYCManagement = () => {
         </select>
       </div>
 
+      {/* Top bar for items-per-page, search, and CSV export */}
       <div className="export-bar">
-        <select className="results-count">
-          <option>10</option>
-          <option>20</option>
-          <option>30</option>
+        <select
+          className="results-count"
+          value={itemsPerPage}
+          onChange={handleItemsPerPageChange}
+        >
+          <option value="10">10</option>
+          <option value="20">20</option>
+          <option value="30">30</option>
         </select>
 
         <div style={{ display: "flex", flex: 2, alignItems: "center" }}>
@@ -128,8 +190,7 @@ const KYCManagement = () => {
             onChange={(e) => setSearchQuery(e.target.value)}
             className="custom-search-input"
           />
-
-          <button className="export-btn">
+          <button className="export-btn" onClick={handleExport}>
             <DownloadOutlined /> Export
           </button>
         </div>
@@ -150,7 +211,7 @@ const KYCManagement = () => {
           </tr>
         </thead>
         <tbody>
-          {filteredData.map((data, index) => (
+          {displayedData.map((data, index) => (
             <tr key={index}>
               <td>
                 <input type="checkbox" />
@@ -185,20 +246,25 @@ const KYCManagement = () => {
         </tbody>
       </table>
 
+      {/* Pagination */}
       <div className="pagination">
-        <span>Showing 7 of 15 Transactions</span>
+        {/* "Showing X of Y" label */}
+        <span>
+          Showing {endIndex > totalItems ? totalItems : endIndex} of{" "}
+          {totalItems} Transactions
+        </span>
         <div className="page-buttons">
-          <button>
+          <button onClick={() => handlePageChange(currentPage - 1)}>
             <LeftOutlined />
           </button>
-          <button className="active">1</button>
-          <button>2</button>
-          <button>3</button>
-          <button>
+          {/* Example: Just show current page for now */}
+          <button className="active">{currentPage}</button>
+          <button onClick={() => handlePageChange(currentPage + 1)}>
             <RightOutlined />
           </button>
         </div>
       </div>
+
       {/* Dialog Box for Complaint Details */}
       {isDialogOpen && (
         <div className="dialog-overlay">

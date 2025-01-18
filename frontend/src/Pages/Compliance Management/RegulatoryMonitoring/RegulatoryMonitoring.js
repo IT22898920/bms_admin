@@ -3,9 +3,6 @@ import {
   DownloadOutlined,
   FilterOutlined,
   UploadOutlined,
-  DeleteOutlined,
-  EyeOutlined,
-  EllipsisOutlined,
   LeftOutlined,
   RightOutlined,
 } from "@ant-design/icons";
@@ -14,68 +11,125 @@ import axios from "axios";
 
 const RegulatoryMonitoring = () => {
   const [kycData, setKycData] = useState([]);
+  const [filteredData, setFilteredData] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
- const [filteredData, setFilteredData] = useState([]);
- const [searchQuery, setSearchQuery] = useState("");
- const [selectedComplaintDetails, setSelectedComplaintDetails] = useState("");
- const [isDialogOpen, setIsDialogOpen] = useState(false);
 
- // Fetch KYC data from the backend
- const fetchKycData = async () => {
-   try {
-     const response = await axios.get(
-       `${process.env.REACT_APP_BACKEND_URL}/api/complaint/filter/Regulatory Monitoring`,
-       {
-         withCredentials: true, // Include credentials for secure endpoints
-       }
-     );
-     setKycData(response.data);
-     setFilteredData(response.data);
-     setLoading(false);
-   } catch (err) {
-     console.error("Error fetching KYC data:", err);
-     setError("Failed to fetch KYC data.");
-     setLoading(false);
-   }
- };
+  // For pagination
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [currentPage, setCurrentPage] = useState(1);
 
- // Call fetchKycData on component mount
- useEffect(() => {
-   fetchKycData();
- }, []);
+  // Complaint details dialog
+  const [selectedComplaintDetails, setSelectedComplaintDetails] = useState("");
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
- // Filter data based on search query
- useEffect(() => {
-   if (searchQuery) {
-     const filtered = kycData.filter((item) =>
-       item.firstName.toLowerCase().includes(searchQuery.toLowerCase())
-     );
-     setFilteredData(filtered);
-   } else {
-     setFilteredData(kycData);
-   }
- }, [searchQuery, kycData]);
+  // --- Fetch data ---
+  const fetchKycData = async () => {
+    try {
+      const response = await axios.get(
+        `${process.env.REACT_APP_BACKEND_URL}/api/complaint/filter/Regulatory Monitoring`,
+        {
+          withCredentials: true,
+        }
+      );
+      setKycData(response.data);
+      setFilteredData(response.data);
+      setLoading(false);
+    } catch (err) {
+      console.error("Error fetching KYC data:", err);
+      setError("Failed to fetch KYC data.");
+      setLoading(false);
+    }
+  };
 
- // Handle opening the dialog with complaint details
- const handleViewComplaint = (details) => {
-   setSelectedComplaintDetails(details);
-   setIsDialogOpen(true);
- };
+  useEffect(() => {
+    fetchKycData();
+  }, []);
 
- // Handle closing the dialog
- const handleCloseDialog = () => {
-   setSelectedComplaintDetails("");
-   setIsDialogOpen(false);
- };
+  // --- Search filter ---
+  useEffect(() => {
+    if (searchQuery.trim()) {
+      const lowerQuery = searchQuery.toLowerCase();
+      const filtered = kycData.filter((item) =>
+        item.firstName?.toLowerCase().includes(lowerQuery)
+      );
+      setFilteredData(filtered);
+      setCurrentPage(1); // go to first page
+    } else {
+      setFilteredData(kycData);
+    }
+  }, [searchQuery, kycData]);
 
- if (loading) return <p>Loading...</p>;
- if (error) return <p>{error}</p>;
+  // --- Pagination calculations ---
+  const totalItems = filteredData.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const displayedData = filteredData.slice(startIndex, endIndex);
+
+  const handlePageChange = (newPage) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
+
+  const handleItemsPerPageChange = (e) => {
+    setItemsPerPage(Number(e.target.value));
+    setCurrentPage(1);
+  };
+
+  // --- Dialog ---
+  const handleViewComplaint = (details) => {
+    setSelectedComplaintDetails(details || "");
+    setIsDialogOpen(true);
+  };
+  const handleCloseDialog = () => {
+    setSelectedComplaintDetails("");
+    setIsDialogOpen(false);
+  };
+
+  // --- CSV Export (filtered data) ---
+  const handleExport = () => {
+    if (!filteredData.length) {
+      alert("No data to export");
+      return;
+    }
+
+    // Example columns; adjust as needed
+    const headers = [
+      "ID",
+      "ClientName",
+      "RegulatoryMonitoringStatus",
+      "LastUpdate",
+    ];
+    const rows = filteredData.map((row) => [
+      row.id ?? "",
+      row.firstName ?? "",
+      row.status ?? "",
+      row.lastUpdate ?? "",
+    ]);
+
+    const csvContent = [headers, ...rows].map((r) => r.join(",")).join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const csvUrl = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = csvUrl;
+    link.setAttribute("download", "RegulatoryMonitoring.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  if (loading) return <p>Loading...</p>;
+  if (error) return <p>{error}</p>;
 
   return (
     <div className="kyc-management">
       <div className="client-management-header">
-        <h1>KYC Management</h1>
+        <h1>Regulatory Monitoring</h1>
         <p>Business Management System / Compliance Management</p>
         <div className="action-buttons">
           <button className="btn btn-light">
@@ -112,11 +166,16 @@ const RegulatoryMonitoring = () => {
         </select>
       </div>
 
+      {/* Export bar & pagination controls */}
       <div className="export-bar">
-        <select className="results-count">
-          <option>10</option>
-          <option>20</option>
-          <option>30</option>
+        <select
+          className="results-count"
+          value={itemsPerPage}
+          onChange={handleItemsPerPageChange}
+        >
+          <option value="10">10</option>
+          <option value="20">20</option>
+          <option value="30">30</option>
         </select>
 
         <div style={{ display: "flex", flex: 2, alignItems: "center" }}>
@@ -127,13 +186,13 @@ const RegulatoryMonitoring = () => {
             onChange={(e) => setSearchQuery(e.target.value)}
             className="custom-search-input"
           />
-
-          <button className="export-btn">
+          <button className="export-btn" onClick={handleExport}>
             <DownloadOutlined /> Export
           </button>
         </div>
       </div>
 
+      {/* Data Table */}
       <table className="kyc-table">
         <thead>
           <tr>
@@ -149,8 +208,8 @@ const RegulatoryMonitoring = () => {
           </tr>
         </thead>
         <tbody>
-          {filteredData.map((data, index) => (
-            <tr key={index}>
+          {displayedData.map((data, idx) => (
+            <tr key={idx}>
               <td>
                 <input type="checkbox" />
               </td>
@@ -184,20 +243,23 @@ const RegulatoryMonitoring = () => {
         </tbody>
       </table>
 
+      {/* Pagination */}
       <div className="pagination">
-        <span>Showing 7 of 15 Transactions</span>
+        <span>
+          Showing {endIndex > totalItems ? totalItems : endIndex} of{" "}
+          {totalItems} Transactions
+        </span>
         <div className="page-buttons">
-          <button>
+          <button onClick={() => handlePageChange(currentPage - 1)}>
             <LeftOutlined />
           </button>
-          <button className="active">1</button>
-          <button>2</button>
-          <button>3</button>
-          <button>
+          <button className="active">{currentPage}</button>
+          <button onClick={() => handlePageChange(currentPage + 1)}>
             <RightOutlined />
           </button>
         </div>
       </div>
+
       {/* Dialog Box for Complaint Details */}
       {isDialogOpen && (
         <div className="dialog-overlay">

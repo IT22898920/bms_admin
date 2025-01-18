@@ -5,37 +5,31 @@ import {
   UploadOutlined,
   DeleteOutlined,
   EyeOutlined,
-  EllipsisOutlined,
   LeftOutlined,
   RightOutlined,
 } from "@ant-design/icons";
 import axios from "axios";
-import {
-  Modal,
-  Form,
-  Input,
-  Button,
-  Upload,
-  message,
-  Spin,
-  Alert,
-  Select,
-} from "antd";
-import "./RenewalManagement.css";
-import { useNavigate } from "react-router-dom"; // For navigation
-
-const { Option } = Select;
+import { Modal, Form, message, Spin, Button } from "antd";
+import "./RenewalManagement.css"; // <-- Import our updated CSS here
+import { useNavigate } from "react-router-dom";
 
 const RenewalManagement = () => {
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [, setError] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
+
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
+
+  // For text-based search
   const [searchTerm, setSearchTerm] = useState("");
-  const [form] = Form.useForm(); // Ant Design form instance
-  const navigate = useNavigate(); // Navigation hook
+
+  // For status filtering
+  const [statusFilter, setStatusFilter] = useState("");
+
+  const [form] = Form.useForm();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchDocuments = async () => {
@@ -50,9 +44,9 @@ const RenewalManagement = () => {
         console.error("Error fetching documents:", error);
         message.error("Failed to fetch documents.");
         setLoading(false);
+        setError(error);
       }
     };
-
     fetchDocuments();
   }, []);
 
@@ -60,16 +54,25 @@ const RenewalManagement = () => {
     console.log("Documents:", documents);
   }, [documents]);
 
-  // Filter and paginate documents
-  const filteredDocuments = documents.filter((doc) =>
-    doc.ClientID?.name?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-  const totalPages = Math.ceil(filteredDocuments.length / itemsPerPage);
+  // Filter documents by (a) searchTerm, (b) statusFilter
+  const filteredDocuments = documents.filter((doc) => {
+    const nameMatch = doc.clientID?.name
+      ?.toLowerCase()
+      .includes(searchTerm.toLowerCase());
 
+    // If statusFilter is empty, skip it. Otherwise, require doc.status to match
+    const statusMatch = !statusFilter || doc.status === statusFilter;
+
+    return nameMatch && statusMatch;
+  });
+
+  // Pagination
+  const totalPages = Math.ceil(filteredDocuments.length / itemsPerPage);
   const displayedDocuments = filteredDocuments.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
+
   const handlePageChange = (page) => {
     if (page > 0 && page <= totalPages) {
       setCurrentPage(page);
@@ -80,17 +83,28 @@ const RenewalManagement = () => {
     setItemsPerPage(value);
     setCurrentPage(1);
   };
+
+  // Handlers for search and status filter
+  const handleSearch = (e) => {
+    setSearchTerm(e.target.value);
+    setCurrentPage(1);
+  };
+
+  const handleStatusChange = (e) => {
+    setStatusFilter(e.target.value);
+    setCurrentPage(1);
+  };
+
+  // Modal actions (if used for file uploads, etc.)
+  const showUploadModal = () => {
+    setIsModalVisible(true);
+  };
   const handleCancel = () => {
     setIsModalVisible(false);
     form.resetFields();
   };
-  const handleSearch = (e) => {
-    setSearchTerm(e.target.value);
-    setCurrentPage(1); // Reset to the first page after search
-  };
-  const showUploadModal = () => setIsModalVisible(true);
 
-  // Delete document
+  // Delete a document
   const handleDelete = async (id) => {
     Modal.confirm({
       title: "Are you sure you want to delete this document?",
@@ -114,6 +128,36 @@ const RenewalManagement = () => {
         message.info("Document deletion canceled.");
       },
     });
+  };
+
+  // Export CSV of filtered documents
+  const handleExport = () => {
+    if (filteredDocuments.length === 0) {
+      message.info("No data to export");
+      return;
+    }
+
+    const headers = ["Client Name", "Client Email", "Status", "Is Verified"];
+    const rows = filteredDocuments.map((doc) => [
+      doc.clientID?.name || "",
+      doc.clientID?.email || "",
+      doc.status || "",
+      doc.isVerified ? "Yes" : "No",
+    ]);
+
+    const csvContent = [headers, ...rows]
+      .map((row) => row.join(","))
+      .join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", "renewals_export.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   if (loading) {
@@ -141,6 +185,7 @@ const RenewalManagement = () => {
           </button>
         </div>
       </div>
+
       <div className="filter-row">
         <select className="filter-select">
           <option>Service</option>
@@ -149,45 +194,44 @@ const RenewalManagement = () => {
           <option>Tax Consultation</option>
         </select>
 
-        <select className="filter-select">
-          <option>Status</option>
-          <option>Active</option>
-          <option>Pending</option>
-          <option>Overdue</option>
-        </select>
-
-        <select className="filter-select">
-          <option>Last Activity</option>
-          <option>Recent</option>
-          <option>Oldest</option>
+        <select
+          className="filter-select"
+          value={statusFilter}
+          onChange={handleStatusChange}
+        >
+          <option value="">Status</option>
+          <option value="Pending">Pending</option>
+          <option value="Rejected">Rejected</option>
+          <option value="Corrected">Corrected</option>
+          <option value="Verified">Verified</option>
         </select>
       </div>
+
       <div className="export-bar">
-        <Select
-          defaultValue={itemsPerPage}
-          onChange={handleItemsPerPageChange}
-          style={{ width: 120 }}
+        <select
+          className="results-count"
+          value={itemsPerPage}
+          onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
         >
-          <Option value={10}>10</Option>
-          <Option value={20}>20</Option>
-          <Option value={30}>30</Option>
-        </Select>
+          <option value={10}>10</option>
+          <option value={20}>20</option>
+          <option value={30}>30</option>
+        </select>
 
         <div style={{ display: "flex", flex: 2, alignItems: "center" }}>
-          <Input
-            placeholder="Search documents by client name"
+          <input
+            type="text"
+            placeholder="Search users"
+            className="custom-search-input"
             value={searchTerm}
             onChange={handleSearch}
-            style={{ width: "50%", marginBottom: "1rem" }}
           />
-          {error && (
-            <Alert message="Error" description={error} type="error" showIcon />
-          )}
-          <button className="export-btn">
+          <button className="export-btn" onClick={handleExport}>
             <DownloadOutlined /> Export
           </button>
         </div>
       </div>
+
       <table className="renewal-table">
         <thead>
           <tr>
@@ -199,23 +243,24 @@ const RenewalManagement = () => {
           </tr>
         </thead>
         <tbody>
-          {documents.length > 0 ? (
-            documents.map((doc) => (
+          {displayedDocuments.length > 0 ? (
+            displayedDocuments.map((doc) => (
               <tr key={doc._id}>
-                <td>{doc.ClientID?.name || doc.clientID?.name || "N/A"}</td>
-                <td>{doc.ClientID?.email || doc.clientID?.email || "N/A"}</td>
+                <td>{doc.clientID?.name || "N/A"}</td>
+                <td>{doc.clientID?.email || "N/A"}</td>
                 <td>{doc.status || "N/A"}</td>
                 <td>{doc.isVerified ? "Yes" : "No"}</td>
                 <td>
                   <Button
+                    className="action-btn view-btn"
                     icon={<EyeOutlined />}
                     onClick={() => navigate(`/document/${doc._id}`)}
                   >
                     View
                   </Button>
                   <Button
+                    className="action-btn delete-btn"
                     icon={<DeleteOutlined />}
-                    danger
                     onClick={() => handleDelete(doc._id)}
                   >
                     Delete
@@ -248,7 +293,7 @@ const RenewalManagement = () => {
         ))}
         <Button
           icon={<RightOutlined />}
-          disabled={currentPage === totalPages}
+          disabled={currentPage === totalPages || totalPages === 0}
           onClick={() => handlePageChange(currentPage + 1)}
         />
       </div>
