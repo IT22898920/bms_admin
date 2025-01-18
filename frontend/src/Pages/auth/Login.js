@@ -51,6 +51,14 @@ const Login = () => {
         navigate("/admin/compliance-management/compliance-documentation");
       } else if (role === "RegulatoryMonitoring") {
         navigate("/admin/compliance-management/regulatory-monitoring");
+      } else if (role === "Collecting") {
+        navigate("/admin/document-management");
+      } else if (role === "Screening") {
+        navigate("/admin/document-management");
+      } else if (role === "Processing") {
+        navigate("/admin/document-management");
+      } else if (role === "Done") {
+        navigate("/admin/document-management");
       } else {
         toast.error("Unknown role. Please contact support.");
       }

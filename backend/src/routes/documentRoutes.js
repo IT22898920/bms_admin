@@ -7,7 +7,11 @@ const Document = require("../models/documentModel");
 const verifyToken = require("../middlewares/authMiddleware");
 const authorizeRoles = require("../middlewares/roleMiddleware");
 const asyncHandler = require("express-async-handler");
-const { protect, adminOnly } = require("../middlewares/authhMiddleware");
+const {
+  protect,
+  adminOnly,
+  allowManagers,
+} = require("../middlewares/authhMiddleware");
 const bcrypt = require("bcryptjs");
 const Notification = require("../models/notificationModel");
 
@@ -131,37 +135,137 @@ router.post(
 
 
 
-
-
-
-
 router.get(
   "/all-document",
   protect,
   asyncHandler(async (req, res) => {
     try {
-      // Construct the query object (add filters here if needed)
-      const query = {};
+      // Determine timelineStatus based on user role
+      let timelineStatus;
+      switch (req.user.role) {
+        case "Collecting":
+          timelineStatus = "Collecting";
+          break;
+        case "Screening":
+          timelineStatus = "Screening";
+          break;
+        case "Processing":
+          timelineStatus = "Processing";
+          break;
+        case "Done":
+          timelineStatus = "Done";
+          break;
+        case "admin":
+          // Admin sees everything or handle it however you wish
+          timelineStatus = null;
+          break;
+        default:
+          return res.status(403).json({
+            success: false,
+            message: "Your role does not permit accessing documents.",
+          });
+      }
 
-      // Fetch all documents and populate required fields
+      let query = {};
+
+      // If the user is NOT admin, filter by timelineStatus
+      if (timelineStatus) {
+        query.timelineStatus = timelineStatus;
+      }
+
       const documents = await Document.find(query)
-        .populate("clientID", "name email") // Populate ClientID with name and email fields
-        .populate("serviceName", "name"); // Populate serviceName with the name field
+        .populate("clientID", "name email")
+        .populate("serviceName", "name");
 
-      // Count total documents matching the query
       const totalDocuments = await Document.countDocuments(query);
 
-      res.status(200).json({
+      return res.status(200).json({
         success: true,
         documents,
-        totalDocuments, // Total number of documents
+        totalDocuments,
       });
     } catch (error) {
       console.error("Error fetching documents:", error);
-      res.status(500).json({
+      return res.status(500).json({
         success: false,
         message: "An error occurred while fetching documents",
-        error: error.message,
+      });
+    }
+  })
+);
+
+
+/**
+ * Move document to the next timeline stage
+ * e.g. from "Collecting" to "Screening", etc.
+ */
+
+router.put(
+  "/next-stage/:id",
+  protect,
+  asyncHandler(async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      // Find the document
+      const document = await Document.findById(id);
+
+      if (!document) {
+        return res
+          .status(404)
+          .json({ success: false, message: "Document not found." });
+      }
+
+      // Check if the user's role matches the document's current timelineStatus
+      const { role } = req.user;
+      const { timelineStatus } = document;
+
+      // Define valid transitions
+      const statusMap = {
+        Collecting: "Screening",
+        Screening: "Processing",
+        Processing: "Done",
+        Done: null, // Done is the final stage
+      };
+
+      if (role !== timelineStatus) {
+        return res.status(403).json({
+          success: false,
+          message: `You (${role}) cannot move a document in stage "${timelineStatus}".`,
+        });
+      }
+
+      // Get the next stage
+      const nextStatus = statusMap[timelineStatus];
+
+      if (!nextStatus) {
+        return res.status(400).json({
+          success: false,
+          message: "Document is already in the final stage.",
+        });
+      }
+
+      // Update the timelineStatus to the next stage
+      document.timelineStatus = nextStatus;
+
+      // Optionally mark it as verified if the final stage is reached
+      if (nextStatus === null) {
+        document.isVerified = true;
+        document.status = "Verified";
+      }
+
+      await document.save();
+
+      return res.status(200).json({
+        success: true,
+        message: `Document has moved to the next stage: "${document.timelineStatus}".`,
+        document,
+      });
+    } catch (error) {
+      console.error("Error updating timelineStatus:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Internal Server Error",
       });
     }
   })
@@ -170,7 +274,78 @@ router.get(
 
 
 
+// 4) PUT /next-stage/:id => move doc from X -> X+1, if doc.timelineStatus === user.role
+router.put(
+  "/next-stage/:id",
+  protect,
+  asyncHandler(async (req, res) => {
+    try {
+      const { id } = req.params;
 
+      // Validate ID
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Invalid document ID" });
+      }
+
+      // Fetch the document
+      const document = await Document.findById(id);
+      if (!document) {
+        return res
+          .status(404)
+          .json({ success: false, message: "Document not found" });
+      }
+
+      // Validate user role
+      const { role } = req.user;
+      console.log("User Role:", role);
+      console.log("Document Timeline Status:", document.timelineStatus);
+
+      if (document.timelineStatus !== role) {
+        return res.status(403).json({
+          success: false,
+          message: `Access denied. Document is in '${document.timelineStatus}', but your role is '${role}'.`,
+        });
+      }
+
+      // Define status transitions
+      const statusMap = {
+        Collecting: "Screening",
+        Screening: "Processing",
+        Processing: "Done",
+        Done: null, // No further stages
+      };
+
+      // Determine next status
+      const newStatus = statusMap[document.timelineStatus];
+      if (!newStatus) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Document is already in the final stage and cannot move further.",
+        });
+      }
+
+      // Update document timelineStatus
+      document.timelineStatus = newStatus;
+      await document.save();
+
+      res.status(200).json({
+        success: true,
+        message: `Document moved from '${role}' to '${newStatus}'.`,
+        document,
+      });
+    } catch (error) {
+      console.error("Error moving document to the next stage:", error);
+      res.status(500).json({
+        success: false,
+        message:
+          "An error occurred while moving the document to the next stage.",
+      });
+    }
+  })
+);
 
 
 

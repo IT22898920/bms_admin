@@ -58,6 +58,11 @@ const formSchema = new mongoose.Schema(
       type: Boolean, // Tracks if the document is verified
       default: false,
     },
+    timelineStatus: {
+      type: String,
+      enum: ["Collecting", "Screening", "Processing", "Done"],
+      default: "Collecting", // Initially, the timeline starts at "Collecting".
+    },
   },
   { timestamps: true }
 );

@@ -210,7 +210,6 @@ const ClientManagement = () => {
             <tr>
               <th>ID</th>
               <th>Name</th>
-              <th>Service</th>
               <th>Email</th>
               <th>Status</th>
               <th>Action</th>
@@ -221,7 +220,6 @@ const ClientManagement = () => {
               <tr key={client.id}>
                 <td>{client._id}</td>
                 <td>{client.name}</td>
-                <td>{client.service || "N/A"}</td>
                 <td>{client.email || "N/A"}</td>
                 <td>
                   <span

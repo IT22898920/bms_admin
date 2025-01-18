@@ -21,6 +21,7 @@ const DocumentManagement = () => {
 
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
+  const [userRole, setUserRole] = useState("");
 
   // For text-based search
   const [searchTerm, setSearchTerm] = useState("");
@@ -167,6 +168,7 @@ const DocumentManagement = () => {
       </div>
     );
   }
+console.log("User role:", userRole);
 
   return (
     <div className="document-management">
@@ -254,7 +256,7 @@ const DocumentManagement = () => {
                   <Button
                     className="action-btn view-btn"
                     icon={<EyeOutlined />}
-                    onClick={() => navigate(`/document/${doc._id}`)}
+                    onClick={() => navigate(`/documents/${doc._id}`)}
                   >
                     View
                   </Button>

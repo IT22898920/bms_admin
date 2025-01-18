@@ -287,3 +287,45 @@
   color: #999;
   text-align: center; /* Align date to center */
 }
+.timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.timeline-item.completed .status-icon {
+  color: green;
+}
+
+.status-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #ccc;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.timeline-content {
+  margin-left: 10px;
+}
+
+.timeline-content h4 {
+  margin: 0;
+  font-weight: bold;
+}
+
+.timeline-btn {
+  margin-top: 10px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 5px 10px;
+  cursor: pointer;
+}

@@ -46,6 +46,7 @@ import CorrectionForm from "../../Pages/CorrectionForm/CorrectionForm";
 import NotificationsClient from "../../Pages/NotificationsClient/NotificationsClient";
 import NotificationsAdmin from "../../Pages/NotificationsAdmin/NotificationsAdmin";
 import CreateRole from "../../Pages/CreateRole/CreateRole";
+import Phase2Details from "../../Pages/Phase2Details/Phase2Details";
 
 function AppRoutes() {
   return (
@@ -141,6 +142,7 @@ function AppRoutes() {
         <Route path="/phase1" element={<Phase1 />} />
 
         <Route path="/document/:id" element={<Phase1Details />} />
+        <Route path="/documents/:id" element={<Phase2Details />} />
 
         <Route path="/phase2" element={<Phase2 />} />
 
