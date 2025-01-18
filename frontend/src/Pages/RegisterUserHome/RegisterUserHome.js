@@ -9,8 +9,19 @@ import LOGO from "../../img/ll.png";
 import BackgroundImage from "../../img/pexels-divinetechygirl-1181224.jpg";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Modal, Form, Input, Select, Button, Upload, Menu, Badge, Dropdown } from "antd";
-import { UploadOutlined, BellOutlined } from "@ant-design/icons"; // Import Bell icon
+import {
+  Modal,
+  Form,
+  Input,
+  Select,
+  Button,
+  Upload,
+  Menu,
+  Badge,
+  Dropdown,
+  message,
+} from "antd";
+import { UploadOutlined, BellOutlined } from "@ant-design/icons";
 
 import "./RegisterUserHome.css";
 const { Option } = Select;
@@ -19,11 +30,12 @@ const RegisterUserHome = () => {
   const navigate = useNavigate();
   const [userData, setUserData] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const [isScheduleModalVisible, setIsScheduleModalVisible] = useState(false);
   const [serviceNames, setServiceNames] = useState([]); // State for service names
   const [form] = Form.useForm(); // Ant Design form instance
-  const [notifications, setNotifications] = useState([]); // State for notifications
-  const [unreadCount, setUnreadCount] = useState(0); // Count of unread notifications
+
+  // Notifications
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     // Fetch logged-in user data
@@ -53,27 +65,24 @@ const RegisterUserHome = () => {
       }
     };
 
-    // Fetch notifications
+    // Fetch actual notifications
     const fetchNotifications = async () => {
       try {
-        // Mock notifications (replace with actual API call)
-        const response = {
-          data: [
-            { id: 1, message: "Your service request is approved", read: false },
-            {
-              id: 2,
-              message: "Reminder: Meeting scheduled tomorrow",
-              read: true,
-            },
-            { id: 3, message: "New policy updates are available", read: false },
-          ],
-        };
-        setNotifications(response.data);
-        setUnreadCount(
-          response.data.filter((notification) => !notification.read).length
+        const response = await axios.get(
+          `${process.env.REACT_APP_BACKEND_URL}/api/notifications`,
+          { withCredentials: true }
         );
+        const fetchedNotifications = response.data.notifications || [];
+        setNotifications(fetchedNotifications);
+
+        // Calculate how many are unread
+        const count = fetchedNotifications.filter(
+          (notif) => notif.isRead === false
+        ).length;
+        setUnreadCount(count);
       } catch (error) {
         console.error("Error fetching notifications:", error);
+        message.error("Failed to fetch notifications.");
       }
     };
 
@@ -87,44 +96,11 @@ const RegisterUserHome = () => {
       await axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/users/logout`, {
         withCredentials: true,
       });
-      // Redirect to login page
-      navigate("/login");
+      navigate("/login"); // Redirect to login
     } catch (error) {
       console.error("Error logging out:", error);
     }
   };
-
-  const markNotificationsAsRead = () => {
-    // Mock marking notifications as read
-    setNotifications((prevNotifications) =>
-      prevNotifications.map((notification) => ({ ...notification, read: true }))
-    );
-    setUnreadCount(0);
-  };
-
-  const notificationMenu = (
-    <Menu>
-      {notifications.length > 0 ? (
-        notifications.map((notification) => (
-          <Menu.Item key={notification.id}>
-            <span style={{ fontWeight: notification.read ? "normal" : "bold" }}>
-              {notification.message}
-            </span>
-          </Menu.Item>
-        ))
-      ) : (
-        <Menu.Item>
-          <span>No notifications</span>
-        </Menu.Item>
-      )}
-      <Menu.Divider />
-      <Menu.Item onClick={markNotificationsAsRead}>
-        <span style={{ color: "#1890ff", cursor: "pointer" }}>
-          Mark all as read
-        </span>
-      </Menu.Item>
-    </Menu>
-  );
 
   const showModal = () => {
     setIsModalVisible(true);
@@ -134,18 +110,19 @@ const RegisterUserHome = () => {
     setIsModalVisible(false);
   };
 
+  // Submit new client service
   const onFinish = async (values) => {
     try {
-      const response = await axios.post(
+      await axios.post(
         `${process.env.REACT_APP_BACKEND_URL}/api/client-service/create`,
         values,
         { withCredentials: true }
       );
-      alert("Client service submitted successfully!");
+      message.success("Client service submitted successfully!");
       setIsModalVisible(false);
     } catch (error) {
       console.error("Error submitting client service:", error);
-      alert("Failed to submit client service. Please try again.");
+      message.error("Failed to submit client service. Please try again.");
     }
   };
 
@@ -156,7 +133,7 @@ const RegisterUserHome = () => {
         <div className="logo">
           <Link to="/register-user-home">
             <img src={LOGO} alt="NEWCOM Logo" />
-          </Link>{" "}
+          </Link>
         </div>
         <nav>
           <ul className="nav-links">
@@ -166,14 +143,18 @@ const RegisterUserHome = () => {
           </ul>
         </nav>
         <div className="header-actions">
+          {/* Badge around the bell icon */}
           <Link to="/notificationsClient">
-            <BellOutlined
-              style={{
-                fontSize: "24px",
-                cursor: "pointer",
-                marginRight: "15px",
-              }}
-            />
+            <Badge count={unreadCount} offset={[0, 0]}>
+              <BellOutlined
+                style={{
+                  fontSize: "24px",
+                  cursor: "pointer",
+                  marginRight: "15px",
+                  marginLeft: "20px",
+                }}
+              />
+            </Badge>
           </Link>
           <button className="logout-btn" onClick={handleLogout}>
             Logout
@@ -200,6 +181,7 @@ const RegisterUserHome = () => {
           </div>
         </div>
       </header>
+
       {/* Hero Section */}
       <section className="hero">
         <div className="hero-content">
@@ -221,6 +203,7 @@ const RegisterUserHome = () => {
           </div>
         </div>
       </section>
+
       {/* Modal for Form */}
       <Modal
         title="Client Service Management"
@@ -285,6 +268,7 @@ const RegisterUserHome = () => {
           </Form.Item>
         </Form>
       </Modal>
+
       {/* About Us Section */}
       <section className="about-us">
         <div className="about-image">
@@ -302,7 +286,8 @@ const RegisterUserHome = () => {
           <button className="btn-primary">Contact Us</button>
         </div>
       </section>
-      {/* Our Services Section */}(
+
+      {/* Our Services Section */}
       <section className="services">
         <h2>Our Services</h2>
         <div className="service-cards">
@@ -352,6 +337,7 @@ const RegisterUserHome = () => {
           </div>
         </div>
       </section>
+
       {/* How It Works Section */}
       <section className="how-it-works">
         <h2>How It Works</h2>
@@ -376,6 +362,7 @@ const RegisterUserHome = () => {
           </div>
         </div>
       </section>
+
       {/* Footer */}
       <footer className="footer-section">
         {/* Connect Section */}

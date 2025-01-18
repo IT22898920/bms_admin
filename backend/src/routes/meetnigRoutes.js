@@ -14,7 +14,7 @@ const router = express.Router();
 // Create-meeting route
 router.post(
   "/create-meeting",
-  protect, // Ensure only authenticated users can access this route
+  protect,
   asyncHandler(async (req, res) => {
     const {
       firstName,
@@ -25,8 +25,8 @@ router.post(
       description,
     } = req.body;
 
-    const userEmail = req.user.email; // Automatically use the logged-in user's email
-    const userId = req.user._id; // Logged-in user's ID for notification
+    const userEmail = req.user.email; // The logged-in user's email
+    const userId = req.user._id; // The logged-in user's ID for the client notification
 
     // Validation
     if (
@@ -46,7 +46,6 @@ router.post(
       preferredDate,
       preferredTime,
     });
-
     if (conflictingMeeting) {
       res.status(400);
       throw new Error(
@@ -58,36 +57,55 @@ router.post(
     const meeting = await Meeting.create({
       firstName,
       lastName,
-      email: userEmail, // Assign logged-in user's email
+      email: userEmail, // The user scheduling the meeting
       contactNumber,
       preferredDate,
       preferredTime,
       description,
     });
 
-    if (meeting) {
-      // Create a notification for the scheduled meeting
-      const notification = await Notification.create({
-        userId, // Client's user ID
-        message: `Your meeting is scheduled for ${preferredDate} at ${preferredTime}.`,
-      });
-
-      if (notification) {
-        res.status(201).json({
-          message: "Meeting scheduled successfully and notification sent.",
-          meeting,
-          notification,
-        });
-      } else {
-        res.status(201).json({
-          message:
-            "Meeting scheduled successfully but failed to send notification.",
-          meeting,
-        });
-      }
-    } else {
+    if (!meeting) {
       res.status(400);
       throw new Error("Failed to schedule meeting");
+    }
+
+    // 1) Notify the CLIENT
+    let clientNotification;
+    try {
+      clientNotification = await Notification.create({
+        userId, // The logged-in user's ID
+        message: `Your meeting is scheduled for ${preferredDate} at ${preferredTime}.`,
+      });
+    } catch (err) {
+      console.error("Failed to create client notification:", err);
+    }
+
+    // 2) Notify the ADMIN
+    try {
+      // Find an admin user by role
+      const adminUser = await User.findOne({ role: "admin" });
+      if (adminUser) {
+        await Notification.create({
+          userId: adminUser._id, // The admin's userId
+          message: `A new schedule was created by ${userEmail} for ${preferredDate} at ${preferredTime}.`,
+        });
+      }
+    } catch (err) {
+      console.error("Failed to create admin notification:", err);
+    }
+
+    // Send final response
+    if (clientNotification) {
+      res.status(201).json({
+        message: "Meeting scheduled successfully. Notifications sent.",
+        meeting,
+      });
+    } else {
+      res.status(201).json({
+        message:
+          "Meeting scheduled successfully. (Client or Admin notification might have failed.)",
+        meeting,
+      });
     }
   })
 );

@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { Input, Avatar, Menu, Dropdown, Button, notification } from "antd";
+import {
+  Input,
+  Avatar,
+  Menu,
+  Dropdown,
+  Button,
+  notification,
+  Badge,
+} from "antd";
 import { BellOutlined, DownOutlined, SearchOutlined } from "@ant-design/icons";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -7,9 +15,10 @@ import "./AppHeader.css";
 
 const AppHeader = () => {
   const [admin, setAdmin] = useState(null);
+  const [unreadCount, setUnreadCount] = useState(0); // Track new notifications
   const navigate = useNavigate();
 
-  // Fetch Admin Details
+  // Fetch admin user data
   const fetchAdminDetails = async () => {
     try {
       const response = await axios.get(
@@ -22,37 +31,54 @@ const AppHeader = () => {
     }
   };
 
+  // Fetch admin notifications
+  const fetchNotifications = async () => {
+    try {
+      const response = await axios.get(
+        `${process.env.REACT_APP_BACKEND_URL}/api/notifications`,
+        { withCredentials: true }
+      );
+      const notifications = response.data.notifications || [];
+      // Count how many are unread
+      const unread = notifications.filter((notif) => !notif.isRead).length;
+      setUnreadCount(unread);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+    }
+  };
+
   useEffect(() => {
     fetchAdminDetails();
+    fetchNotifications();
   }, []);
 
-  // Handle Logout
+  // Logout
   const handleLogout = async () => {
     try {
       await axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/users/logout`, {
         withCredentials: true,
       });
       notification.success({ message: "Logged out successfully" });
-      navigate("/login"); // Redirect to login page
+      navigate("/login");
     } catch (error) {
       console.error("Error logging out:", error);
       notification.error({ message: "Failed to log out" });
     }
   };
 
-  // Navigate to User Register page
+  // Admin user register page
   const handleUserRegister = () => {
     navigate("/admin/UserRegister");
   };
 
-  // Menu for User Dropdown
+  // Menu for user dropdown
   const menu = (
     <Menu>
       <Menu.Item key="0">
         <a href="/profile">Profile</a>
       </Menu.Item>
       <Menu.Item key="1">
-        <a href="/settings">Settings</a>
+        <a href="/admin/settings-configurations">Settings</a>
       </Menu.Item>
       <Menu.Divider />
       <Menu.Item key="3" onClick={handleLogout}>
@@ -104,11 +130,17 @@ const AppHeader = () => {
                 />
               </div>
             </Dropdown>
-            <Link to="/admin-notifications">
-              <BellOutlined
-                className="icon notification-icon"
-                style={{ fontSize: "24px", marginLeft: "20px" }}
-              />
+
+            {/* Animated bell if unreadCount > 0 */}
+            <Link to="/admin-notifications" style={{ marginLeft: "20px" }}>
+              <Badge count={unreadCount} offset={[0, 0]}>
+                <BellOutlined
+                  className={`icon notification-icon ${
+                    unreadCount > 0 ? "notification-bounce" : ""
+                  }`}
+                  style={{ fontSize: "24px" }}
+                />
+              </Badge>
             </Link>
           </>
         )}

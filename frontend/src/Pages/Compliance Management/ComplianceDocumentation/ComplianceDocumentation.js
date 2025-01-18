@@ -210,7 +210,6 @@ const ComplianceDocumentation = () => {
             <th>ID</th>
             <th>Client Name</th>
             <th>Complaint Document Status</th>
-            <th>Last Update</th>
             <th>Upload Documents</th>
             <th>Action</th>
           </tr>
@@ -224,7 +223,6 @@ const ComplianceDocumentation = () => {
               <td>{data.id}</td>
               <td>{data.firstName}</td>
               <td>{data.status}</td>
-              <td>{data.lastUpdate || "N/A"}</td>
               <td>
                 {data.fileAttachment ? (
                   <a

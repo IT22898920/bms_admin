@@ -357,15 +357,29 @@ const updateUserStatus = asyncHandler(async (req, res) => {
   }
 
   try {
+    // 1) Find user to update
     const user = await User.findById(id);
-
     if (!user) {
       res.status(404);
       throw new Error("User not found.");
     }
 
+    // 2) Update status
     user.status = status;
     await user.save();
+
+    // 3) Find the admin user (if you have multiple admins, you could do something like:
+    //    const admins = await User.find({ role: 'admin' });
+    //    and loop through them creating multiple notifications.)
+    const adminUser = await User.findOne({ role: "admin" });
+    if (adminUser) {
+      // 4) Create a notification for the admin
+      await Notification.create({
+        userId: adminUser._id, // Admin's _id
+        message: `User "${user.name}" (ID: ${user._id}) status updated to "${status}".`,
+        // Optionally include documentId or complaintId if relevant
+      });
+    }
 
     res.status(200).json({ message: "Status updated successfully." });
   } catch (error) {
@@ -374,6 +388,7 @@ const updateUserStatus = asyncHandler(async (req, res) => {
       .json({ message: "Failed to update status.", error: error.message });
   }
 });
+
 
 
 

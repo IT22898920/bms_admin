@@ -68,6 +68,20 @@ router.post(
   })
 );
 
+// DELETE /api/notifications/clear
+router.delete(
+  "/clear",
+  protect,
+  asyncHandler(async (req, res) => {
+    // This deletes ALL notifications for the logged-in user
+    await Notification.deleteMany({ userId: req.user._id });
+
+    res.status(200).json({
+      success: true,
+      message: "All notifications cleared",
+    });
+  })
+);
 
 
 // Export the router

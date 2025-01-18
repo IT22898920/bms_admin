@@ -157,3 +157,91 @@
 .logout-button:hover {
   background-color: #d9363e;
 }
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 20px;
+  background-color: #fff;
+}
+
+.search-area {
+  position: relative;
+  width: 300px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px;
+}
+
+.search-icon {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  cursor: pointer;
+  color: #888;
+}
+
+.right-section {
+  display: flex;
+  align-items: center;
+}
+
+.user-menu {
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.avatar {
+  border-radius: 50%;
+}
+
+.notification-icon {
+  cursor: pointer;
+  color: #888;
+  transition: color 0.2s;
+}
+
+.notification-icon:hover {
+  color: #1890ff;
+}
+
+.user-register-button,
+.logout-button {
+  margin-left: 10px;
+}
+
+
+/* AppHeader.css */
+
+@keyframes bounce {
+  0%,
+  20%,
+  53%,
+  80%,
+  100% {
+    transform: translateY(0);
+  }
+  40%,
+  43% {
+    transform: translateY(-10px);
+  }
+  70% {
+    transform: translateY(-5px);
+  }
+  90% {
+    transform: translateY(-2px);
+  }
+}
+
+.notification-bounce {
+  animation: bounce 1.5s ease infinite; /* or the timing you prefer */
+}
+

@@ -65,13 +65,60 @@ const UserManagement = () => {
   // Filter roles based on search input (search by email or task description)
   const filteredRoles = rolesData.filter(
     (data) =>
-      data.email.toLowerCase().includes(searchQuery.toLowerCase()) || // Search by email
-      data.taskDescription.toLowerCase().includes(searchQuery.toLowerCase()) // Search by task description
+      data.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      data.taskDescription.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   useEffect(() => {
     fetchRolesData();
   }, []);
+
+  // CSV Export: Export the currently filtered roles
+const handleExport = () => {
+  if (!filteredRoles.length) {
+    message.info("No data to export");
+    return;
+  }
+
+  const headers = ["Email", "Description", "Start Date", "Due Date"];
+
+  // Helper to format date as YYYY-MM-DD
+  const formatDate = (dateVal) => {
+    if (!dateVal) return "";
+    const d = new Date(dateVal);
+    // e.g. 2023-04-05
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
+      2,
+      "0"
+    )}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  const rows = filteredRoles.map((r) => [
+    r.email ?? "",
+    r.taskDescription ?? "",
+    formatDate(r.startDate),
+    formatDate(r.dueDate),
+  ]);
+
+  // Utility to wrap each field in double quotes, escaping any existing quotes
+  const escapeAndQuote = (cell) => `"${String(cell).replace(/"/g, '""')}"`;
+
+  // Build final CSV string
+  const csvContent = [headers, ...rows]
+    .map((row) => row.map(escapeAndQuote).join(","))
+    .join("\n");
+
+  // Create Blob and initiate download
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", "UserRoles.csv");
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
+
 
   if (loading) {
     return <p>Loading...</p>; // Show a loading indicator while fetching data
@@ -93,7 +140,8 @@ const UserManagement = () => {
           <button className="btn btn-light">
             <FilterOutlined /> Filter
           </button>
-          <button className="btn btn-primary">
+          {/* Wire the Download button to handleExport */}
+          <button className="btn btn-primary" onClick={handleExport}>
             <DownloadOutlined /> Download
           </button>
         </div>
