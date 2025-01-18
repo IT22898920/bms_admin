@@ -15,8 +15,12 @@ import { message, Modal } from "antd";
 
 const ServiceManagement = () => {
   const [services, setServices] = useState([]);
+  const [filteredServices, setFilteredServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [currentPage, setCurrentPage] = useState(1);
   const navigate = useNavigate();
 
   // Fetch all services
@@ -29,6 +33,7 @@ const ServiceManagement = () => {
         }
       );
       setServices(response.data.data);
+      setFilteredServices(response.data.data);
       setLoading(false);
     } catch (err) {
       console.error("Error fetching services:", err);
@@ -44,9 +49,10 @@ const ServiceManagement = () => {
   const handleEditService = (serviceId) => {
     navigate(`/admin/update-service/${serviceId}`);
   };
-    const handleAddService = () => {
-      navigate(`/admin/FormBuilder`);
-    };
+  const handleAddService = () => {
+    navigate(`/admin/FormBuilder`);
+  };
+
   // Delete a service
   const handleDeleteService = (serviceId) => {
     Modal.confirm({
@@ -72,12 +78,43 @@ const ServiceManagement = () => {
     });
   };
 
+  // Handle search input
+  const handleSearch = (e) => {
+    const query = e.target.value;
+    setSearchQuery(query);
+    const filtered = services.filter((service) =>
+      service.servicename.toLowerCase().includes(query.toLowerCase())
+    );
+    setFilteredServices(filtered);
+    setCurrentPage(1); // Reset to the first page after filtering
+  };
+
+  // Handle pagination
+  const handleItemsPerPageChange = (e) => {
+    setItemsPerPage(Number(e.target.value));
+    setCurrentPage(1); // Reset to the first page
+  };
+
+  const handlePageChange = (direction) => {
+    if (direction === "next") {
+      setCurrentPage((prev) => prev + 1);
+    } else if (direction === "prev") {
+      setCurrentPage((prev) => prev - 1);
+    }
+  };
+
+  // Paginated services
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentServices = filteredServices.slice(
+    indexOfFirstItem,
+    indexOfLastItem
+  );
+
   // Fetch services on component mount
   useEffect(() => {
     fetchServices();
   }, []);
-
-
 
   if (loading) return <p>Loading...</p>;
   if (error) return <p className="error-message">{error}</p>;
@@ -109,9 +146,15 @@ const ServiceManagement = () => {
             type="text"
             placeholder="Search Service"
             className="search-inputs"
+            value={searchQuery}
+            onChange={handleSearch}
           />
           <div className="pagination-controls">
-            <select className="dropdown">
+            <select
+              className="dropdown"
+              value={itemsPerPage}
+              onChange={handleItemsPerPageChange}
+            >
               <option value="10">10</option>
               <option value="20">20</option>
               <option value="50">50</option>
@@ -135,7 +178,7 @@ const ServiceManagement = () => {
               </tr>
             </thead>
             <tbody>
-              {services.map((service, index) => (
+              {currentServices.map((service, index) => (
                 <tr key={index}>
                   <td>
                     <input type="checkbox" />
@@ -165,6 +208,26 @@ const ServiceManagement = () => {
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="pagination-navigation">
+          <button
+            className="pagination-button"
+            onClick={() => handlePageChange("prev")}
+            disabled={currentPage === 1}
+          >
+            Previous
+          </button>
+          <span>
+            Page {currentPage} of{" "}
+            {Math.ceil(filteredServices.length / itemsPerPage)}
+          </span>
+          <button
+            className="pagination-button"
+            onClick={() => handlePageChange("next")}
+            disabled={indexOfLastItem >= filteredServices.length}
+          >
+            Next
+          </button>
         </div>
       </div>
     </div>
