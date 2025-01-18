@@ -642,6 +642,46 @@ router.put(
   })
 );
 
+// Get all documents for a specific client
+router.get(
+  "/client-documents/:clientID",
+  protect, // Middleware for authentication
+  asyncHandler(async (req, res) => {
+    const { clientID } = req.params;
+
+    try {
+      if (!mongoose.Types.ObjectId.isValid(clientID)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid client ID format.",
+        });
+      }
+
+      const documents = await Document.find({ clientID })
+        .populate("clientID", "name email")
+        .populate("serviceName", "name");
+
+      if (!documents || documents.length === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "No documents found for this client.",
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        documents,
+      });
+    } catch (error) {
+      console.error("Error fetching client documents:", error);
+      res.status(500).json({
+        success: false,
+        message: "An error occurred while fetching client documents.",
+      });
+    }
+  })
+);
+
 
 
 

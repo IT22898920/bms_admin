@@ -11,71 +11,88 @@ import {
 } from "@ant-design/icons";
 import "./ClientManagementDetails.css";
 import profile_image from "../../img/user.png";
-import { message } from "antd";
+import { message, Spin } from "antd";
+
+const timelineStages = [
+  { title: "Collecting", description: "Document collection started." },
+  { title: "Screening", description: "Documents under review." },
+  { title: "Processing", description: "Processing the documents." },
+  { title: "Done", description: "Verification completed." },
+];
 
 const ClientManagementDetails = () => {
   const { id } = useParams(); // Get the client ID from the URL
   const [clientData, setClientData] = useState(null); // State for client details
+  const [documents, setDocuments] = useState([]); // State for documents
   const [loading, setLoading] = useState(true); // Loading state
 
-  // Fetch client details from the backend
-  const fetchClientDetails = async () => {
+  // Fetch client details and documents from the backend
+  const fetchClientDataAndDocuments = async () => {
     try {
-      const response = await axios.get(
+      const clientResponse = await axios.get(
         `${process.env.REACT_APP_BACKEND_URL}/api/users/client-management-details/${id}`,
         { withCredentials: true }
       );
-      setClientData(response.data.data); // Set the fetched client details
+      setClientData(clientResponse.data.data);
+
+      const documentsResponse = await axios.get(
+        `${process.env.REACT_APP_BACKEND_URL}/api/document/client-documents/${id}`,
+        { withCredentials: true }
+      );
+      setDocuments(documentsResponse.data.documents);
       setLoading(false);
     } catch (error) {
-      console.error("Error fetching client details:", error);
-      message.error("Failed to load client details. Please try again later.");
+      console.error("Error fetching data:", error);
+      message.error("Failed to fetch client data or documents.");
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchClientDetails(); // Call the fetch function when the component loads
+    fetchClientDataAndDocuments();
   }, [id]);
 
+const handleNextStage = async (documentId) => {
+  try {
+    const response = await axios.put(
+      `${process.env.REACT_APP_BACKEND_URL}/api/document/next-stage/${documentId}`,
+      {},
+      { withCredentials: true }
+    );
+    message.success(response.data.message);
+    fetchClientDataAndDocuments(); // Use the correct function name
+  } catch (error) {
+    console.error("Error moving to the next stage:", error);
+    message.error("Failed to move to the next stage. Please try again.");
+  }
+};
+
+const handleVerify = async (documentId) => {
+  try {
+    const response = await axios.put(
+      `${process.env.REACT_APP_BACKEND_URL}/api/document/verify-document/${documentId}`,
+      { status: "Verified" },
+      { withCredentials: true }
+    );
+    message.success(response.data.message);
+    fetchClientDataAndDocuments(); // Use the correct function name
+  } catch (error) {
+    console.error("Error verifying document:", error);
+    message.error("Failed to verify the document. Please try again.");
+  }
+};
+
+useEffect(() => {
+  fetchClientDataAndDocuments(); // Call the fetch function when the component loads
+}, [id]);
+
   if (loading) {
-    return <p>Loading client details...</p>;
+    return <Spin size="large" />;
   }
 
   if (!clientData) {
     return <p>No client data found.</p>;
   }
-
-  const timelineData = [
-    {
-      title: "Client Added",
-      description: "Initial client registration.",
-      date: "April 23, 2024, 09:40 AM",
-      action: "View Details",
-      status: "completed",
-    },
-    {
-      title: "KYC Verified",
-      description: "Passport and address proof.",
-      date: "April 23, 2024, 09:40 AM",
-      action: "View Documents",
-      status: "completed",
-    },
-    {
-      title: "Visa Application Submitted",
-      description: "Submitted to Immigration Office.",
-      date: "April 23, 2024, 09:40 AM",
-      action: "Edit / Resubmit",
-      status: "completed",
-    },
-    {
-      title: "Visa Approved",
-      description: "Approval granted.",
-      date: "April 23, 2024, 09:40 AM",
-      action: "View Details",
-      status: "completed",
-    },
-  ];
 
   return (
     <div className="client-management">
@@ -149,26 +166,43 @@ const ClientManagementDetails = () => {
               </div>
             </div>
           </div>
-
+          <div>
+            <h2>{clientData.name}</h2>
+            <p>Email: {clientData.email}</p>
+          </div>
+          {/* Timeline Section */}
           <div className="timeline-section">
-            <h3>SERVICE TIMELINE</h3>
-            <div className="timeline">
-              {timelineData.map((item, index) => (
-                <div className="timeline-item" key={index}>
-                  <div className="status-icon">✔</div>
-                  <div className="timeline-content">
-                    <h4 className="timeline-title">{item.title}</h4>
-                    <p className="timeline-description">{item.description}</p>
-                    <span className="timeline-date">{item.date}</span>
-                  </div>
-                  <div className="timeline-action">
-                    <a href="#" className="timeline-link">
-                      {item.action}
-                    </a>
-                  </div>
+            <h3>DOCUMENT TIMELINE</h3>
+            {documents.map((doc) => (
+              <div key={doc._id} className="document-section">
+                <h4>Document ID: {doc._id}</h4>
+                <div className="timeline">
+                  {timelineStages.map((stage, index) => {
+                    const currentStatusIndex = timelineStages.findIndex(
+                      (s) => s.title === doc.timelineStatus
+                    );
+                    const isCompleted = index < currentStatusIndex;
+
+                    return (
+                      <div
+                        key={index}
+                        className={`timeline-item ${
+                          isCompleted ? "completed" : ""
+                        }`}
+                      >
+                        <div className="status-icon">
+                          {isCompleted ? "✔" : "○"}
+                        </div>
+                        <div className="timeline-content">
+                          <h4>{stage.title}</h4>
+                          <p>{stage.description}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
