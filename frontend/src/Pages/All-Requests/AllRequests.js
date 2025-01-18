@@ -17,27 +17,69 @@ const AllRequests = () => {
   const [data, setData] = useState([]); // State for API data
   const [loading, setLoading] = useState(true); // State for loading
   const [error, setError] = useState(null); // State for errors
+  const [filteredData, setFilteredData] = useState([]); // State for filtered data
+  const [searchTerm, setSearchTerm] = useState(""); // State for search input
+  const [currentPage, setCurrentPage] = useState(1); // Current page for pagination
+  const [itemsPerPage, setItemsPerPage] = useState(10); // Items per page for pagination
 
   // Fetch client services from backend
-  useEffect(() => {
-    const fetchClientServices = async () => {
-      try {
-        const response = await axios.get(
-          `${process.env.REACT_APP_BACKEND_URL}/api/client-service/get-all`,
-          {
-            withCredentials: true, // Send cookies for authentication
-          }
-        );
-        setData(response.data.data); // Set the fetched data
-        setLoading(false);
-      } catch (err) {
-        setError(err.response?.data?.message || "Failed to fetch data.");
-        setLoading(false);
-      }
-    };
+useEffect(() => {
+  const fetchClientServices = async () => {
+    try {
+      const response = await axios.get(
+        `${process.env.REACT_APP_BACKEND_URL}/api/client-service/get-all`,
+        { withCredentials: true }
+      );
+      const uniqueData = response.data.data.filter(
+        (item, index, self) =>
+          index === self.findIndex((t) => t._id === item._id)
+      );
+      setData(uniqueData);
+      setFilteredData(uniqueData); // Initialize filteredData
+      setLoading(false);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to fetch data.");
+      setLoading(false);
+    }
+  };
 
-    fetchClientServices();
-  }, []);
+  fetchClientServices();
+}, []);
+
+
+
+  const handleSearch = (e) => {
+    setSearchTerm(e.target.value);
+    setFilteredData(
+      data.filter((item) =>
+        item.clientName.toLowerCase().includes(e.target.value.toLowerCase())
+      )
+    );
+    setCurrentPage(1);
+  };
+
+  const handleExport = () => {
+    const csvData = filteredData.map((item) => ({
+      ID: item._id,
+      Name: item.clientName,
+      Email: item.clientemail,
+      Service: item.serviceName,
+      Status: item.status,
+      RequestDate: new Date(item.createdAt).toLocaleDateString(),
+    }));
+    const csvContent = `data:text/csv;charset=utf-8,${[
+      "ID,Name,Email,Service,Status,RequestDate",
+      ...csvData.map((row) => Object.values(row).join(",")),
+    ].join("\n")}`;
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "client_requests.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const handleDelete = async (id) => {
     try {
       const confirm = window.confirm(
@@ -60,42 +102,41 @@ const AllRequests = () => {
     }
   };
 
-const handleSendForm = async (email, serviceName) => {
-  try {
-    const confirm = window.confirm(
-      `Are you sure you want to send the service form for "${serviceName}" to ${email}?`
-    );
-    if (!confirm) return;
+  const handleSendForm = async (email, serviceName) => {
+    try {
+      const confirm = window.confirm(
+        `Are you sure you want to send the service form for "${serviceName}" to ${email}?`
+      );
+      if (!confirm) return;
 
-    await axios.post(
-      `${process.env.REACT_APP_BACKEND_URL}/api/forms/send-form-with-details`,
-      { email, serviceName },
-      {
-        withCredentials: true, // Include authentication token/cookie
-      }
-    );
+      await axios.post(
+        `${process.env.REACT_APP_BACKEND_URL}/api/forms/send-form-with-details`,
+        { email, serviceName },
+        {
+          withCredentials: true, // Include authentication token/cookie
+        }
+      );
 
-    alert(
-      "Service form sent successfully! A notification has been created for the client."
-    );
+      alert(
+        "Service form sent successfully! A notification has been created for the client."
+      );
 
-    // Update the local state to set the status to active
-    setData((prevData) =>
-      prevData.map((item) =>
-        item.clientemail === email && item.serviceName === serviceName
-          ? { ...item, status: "active" }
-          : item
-      )
-    );
-  } catch (error) {
-    console.error("Error sending service form:", error);
-    alert(
-      error.response?.data?.message ||
-        "Failed to send the service form. Please try again."
-    );
-  }
-};
-
+      // Update the local state to set the status to active
+      setData((prevData) =>
+        prevData.map((item) =>
+          item.clientemail === email && item.serviceName === serviceName
+            ? { ...item, status: "active" }
+            : item
+        )
+      );
+    } catch (error) {
+      console.error("Error sending service form:", error);
+      alert(
+        error.response?.data?.message ||
+          "Failed to send the service form. Please try again."
+      );
+    }
+  };
 
   const renderStatus = (status) => {
     const badgeStyles = {
@@ -142,6 +183,17 @@ const handleSendForm = async (email, serviceName) => {
     return <span style={style}>{status}</span>;
   };
 
+  // Pagination variables
+  const totalItems = filteredData.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const paginatedData = filteredData.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+  const handlePageChange = (pageNumber) => {
+    setCurrentPage(pageNumber);
+  };
+
   if (loading) {
     return <div>Loading...</div>;
   }
@@ -184,10 +236,14 @@ const handleSendForm = async (email, serviceName) => {
       </div>
 
       <div className="export-bar">
-        <select className="results-count">
-          <option>10</option>
-          <option>20</option>
-          <option>30</option>
+        <select
+          className="results-count"
+          value={itemsPerPage}
+          onChange={(e) => setItemsPerPage(Number(e.target.value))}
+        >
+          <option value="10">10</option>
+          <option value="20">20</option>
+          <option value="30">30</option>
         </select>
 
         <div style={{ display: "flex", flex: 2, alignItems: "center" }}>
@@ -195,9 +251,11 @@ const handleSendForm = async (email, serviceName) => {
             type="text"
             placeholder="Search users"
             className="custom-search-input"
+            value={searchTerm}
+            onChange={handleSearch}
           />
 
-          <button className="export-btn">
+          <button className="export-btn" onClick={handleExport}>
             <DownloadOutlined /> Export
           </button>
         </div>
@@ -207,8 +265,19 @@ const handleSendForm = async (email, serviceName) => {
         <thead>
           <tr>
             <th>
-              <input type="checkbox" />
+              <input
+                type="checkbox"
+                onChange={(e) =>
+                  setFilteredData((prev) =>
+                    prev.map((item) => ({
+                      ...item,
+                      selected: e.target.checked,
+                    }))
+                  )
+                }
+              />
             </th>
+
             <th>ID</th>
             <th>Client Name</th>
             <th>Client Email</th>
@@ -219,17 +288,21 @@ const handleSendForm = async (email, serviceName) => {
           </tr>
         </thead>
         <tbody>
-          {data.map((item, index) => (
-            <tr key={index}>
+          {paginatedData.map((item) => (
+            <tr key={item._id}>
               <td>
                 <input type="checkbox" />
               </td>
               <td>{item._id}</td>
-              <td>{item.clientName}</td>
-              <td>{item.clientemail}</td>
-              <td>{item.serviceName}</td>
-              <td>{new Date(item.createdAt).toLocaleDateString()}</td>
-              <td>{renderStatus(item.status)}</td>
+              <td>{item.clientName || "N/A"}</td>
+              <td>{item.clientemail || "N/A"}</td>
+              <td>{item.serviceName || "N/A"}</td>
+              <td>
+                {item.createdAt
+                  ? new Date(item.createdAt).toLocaleDateString()
+                  : "N/A"}
+              </td>
+              <td>{renderStatus(item.status || "unknown")}</td>
               <td>
                 <button
                   className="action-btn"
@@ -255,18 +328,18 @@ const handleSendForm = async (email, serviceName) => {
 
       <div className="pagination">
         <span>
-          Showing {data.length} of {data.length} Requests
+          Showing {Math.min(itemsPerPage, totalItems)} of {totalItems} Requests
         </span>
         <div className="page-buttons">
-          <button>
-            <LeftOutlined />
-          </button>
-          <button className="active">1</button>
-          <button>2</button>
-          <button>3</button>
-          <button>
-            <RightOutlined />
-          </button>
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+            <button
+              key={page}
+              className={currentPage === page ? "active" : ""}
+              onClick={() => handlePageChange(page)}
+            >
+              {page}
+            </button>
+          ))}
         </div>
       </div>
     </div>
