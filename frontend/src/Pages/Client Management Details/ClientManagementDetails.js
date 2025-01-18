@@ -75,12 +75,15 @@ const handleVerify = async (documentId) => {
       { withCredentials: true }
     );
     message.success(response.data.message);
-    fetchClientDataAndDocuments(); // Use the correct function name
+
+    // Refresh the document data to reflect the updated timelineStatus
+    fetchClientDataAndDocuments();
   } catch (error) {
     console.error("Error verifying document:", error);
     message.error("Failed to verify the document. Please try again.");
   }
 };
+
 
 useEffect(() => {
   fetchClientDataAndDocuments(); // Call the fetch function when the component loads
@@ -181,7 +184,8 @@ useEffect(() => {
                     const currentStatusIndex = timelineStages.findIndex(
                       (s) => s.title === doc.timelineStatus
                     );
-                    const isCompleted = index < currentStatusIndex;
+
+                    const isCompleted = index <= currentStatusIndex; // Mark current and previous stages as completed
 
                     return (
                       <div
