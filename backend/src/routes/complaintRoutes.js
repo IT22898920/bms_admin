@@ -184,4 +184,23 @@ const createComplaintNotification = async (userId, complaintId) => {
   await notification.save();
   return notification;
 };
+
+
+// Route to fetch complaints
+router.get("/complaints", async (req, res) => {
+  try {
+    const complaints = await Complaint.find(
+      {}, // No filter, fetch all complaints
+      "firstName contactNumber complaintSubject complaintDetails createdAt" // Fields to include
+    );
+    res.status(200).json(complaints);
+  } catch (error) {
+    console.error("Error fetching complaints:", error);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+});
+
+
+
+
 module.exports = router;

@@ -27,7 +27,6 @@ const clientSchema = new mongoose.Schema(
       type: String,
       required: [true],
       default: "client",
-      // enum: ["client", "admin", "a", "b", "c", "d", "e", "f"],
     },
     services: [
       {
