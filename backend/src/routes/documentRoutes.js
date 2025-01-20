@@ -436,31 +436,60 @@ router.get(
 );
 
 
-// Get all documents where renewalPreferences is true
 router.get(
   "/renewal-preferences-true",
-  protect, // Middleware to verify user token
-  // adminOnly, // Middleware to verify admin privileges
-
+  protect,
   asyncHandler(async (req, res) => {
     try {
-      // Fetch documents with renewalPreferences set to true and populate ClientID
+      const today = new Date();
+
+      // Fetch verified documents with renewal preferences enabled
       const documents = await Document.find({
         "formData.renewalPreferences": true,
-      }).populate("clientID", "name email"); // Populate clientID with name and email fields
+        status: "Verified",
+      })
+        .populate("clientID", "name email")
+        .lean();
 
-      // Check if any documents were found
-      if (!documents || documents.length === 0) {
-        return res.status(404).json({
-          success: false,
-          message: "No documents found with renewalPreferences set to true",
-        });
-      }
+      // Enrich documents with the next renewal date
+      const enrichedDocuments = documents.map((doc) => {
+        let renewalBaseDate = null;
 
-      // Respond with the retrieved documents
+        // Use formData.date if available; otherwise, fallback to createdAt
+        if (doc.formData.date) {
+          renewalBaseDate = new Date(doc.formData.date);
+        } else {
+          renewalBaseDate = new Date(doc.createdAt);
+        }
+
+        let nextRenewalDate = null;
+
+        if (renewalBaseDate) {
+          nextRenewalDate = new Date(renewalBaseDate);
+
+          // Calculate the next renewal date (increment year until future date)
+          while (nextRenewalDate <= today) {
+            nextRenewalDate.setFullYear(nextRenewalDate.getFullYear() + 1);
+          }
+        }
+
+        return {
+          ...doc,
+          nextRenewalDate: nextRenewalDate
+            ? nextRenewalDate.toISOString()
+            : null,
+        };
+      });
+
+      // Sort by the next renewal date (earliest first)
+      const sortedDocuments = enrichedDocuments.sort((a, b) =>
+        a.nextRenewalDate > b.nextRenewalDate ? 1 : -1
+      );
+
+      // Respond with the enriched documents
       res.status(200).json({
         success: true,
-        documents,
+        documents: sortedDocuments,
       });
     } catch (error) {
       console.error("Error fetching documents:", error.message);
@@ -472,6 +501,10 @@ router.get(
     }
   })
 );
+
+
+
+
 
 
 const sendNotificationToClient = async (

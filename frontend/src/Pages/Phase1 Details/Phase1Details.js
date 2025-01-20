@@ -202,7 +202,7 @@ console.log("Document ID from URL:", id);
           </div>
 
           <div className="action-buttons">
-            <button className="btn btn-reject" onClick={showModal}>
+            {/* <button className="btn btn-reject" onClick={showModal}>
               Reject
             </button>
             <button
@@ -238,7 +238,7 @@ console.log("Document ID from URL:", id);
               }}
             >
               Verified
-            </button>
+            </button> */}
           </div>
         </div>
       </div>

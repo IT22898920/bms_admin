@@ -9,8 +9,14 @@ import {
   RightOutlined,
 } from "@ant-design/icons";
 import axios from "axios";
-import { Modal, Form, message, Spin, Button } from "antd";
-import "./RenewalManagement.css"; // <-- Import our updated CSS here
+import {
+  Modal,
+  Form,
+  message,
+  Spin,
+  Button,
+} from "antd";
+import "./RenewalManagement.css";
 import { useNavigate } from "react-router-dom";
 
 const RenewalManagement = () => {
@@ -28,7 +34,7 @@ const RenewalManagement = () => {
   // For status filtering
   const [statusFilter, setStatusFilter] = useState("");
 
-  const [form] = Form.useForm();
+  const [form] = Form.useForm(); 
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -54,7 +60,7 @@ const RenewalManagement = () => {
     console.log("Documents:", documents);
   }, [documents]);
 
-  // Filter documents by (a) searchTerm, (b) statusFilter
+  // -- Filter documents by (a) searchTerm, (b) statusFilter
   const filteredDocuments = documents.filter((doc) => {
     const nameMatch = doc.clientID?.name
       ?.toLowerCase()
@@ -66,7 +72,7 @@ const RenewalManagement = () => {
     return nameMatch && statusMatch;
   });
 
-  // Pagination
+  // -- Pagination
   const totalPages = Math.ceil(filteredDocuments.length / itemsPerPage);
   const displayedDocuments = filteredDocuments.slice(
     (currentPage - 1) * itemsPerPage,
@@ -84,10 +90,10 @@ const RenewalManagement = () => {
     setCurrentPage(1);
   };
 
-  // Handlers for search and status filter
+  // -- Handlers for search and status filter
   const handleSearch = (e) => {
     setSearchTerm(e.target.value);
-    setCurrentPage(1);
+    setCurrentPage(1); // reset to first page
   };
 
   const handleStatusChange = (e) => {
@@ -95,7 +101,7 @@ const RenewalManagement = () => {
     setCurrentPage(1);
   };
 
-  // Modal actions (if used for file uploads, etc.)
+  // -- Modal actions (if you use them for uploads, etc.)
   const showUploadModal = () => {
     setIsModalVisible(true);
   };
@@ -104,7 +110,7 @@ const RenewalManagement = () => {
     form.resetFields();
   };
 
-  // Delete a document
+  // -- Delete a document
   const handleDelete = async (id) => {
     Modal.confirm({
       title: "Are you sure you want to delete this document?",
@@ -130,7 +136,7 @@ const RenewalManagement = () => {
     });
   };
 
-  // Export CSV of filtered documents
+  // -- Export CSV of filtered documents
   const handleExport = () => {
     if (filteredDocuments.length === 0) {
       message.info("No data to export");
@@ -145,9 +151,10 @@ const RenewalManagement = () => {
       doc.isVerified ? "Yes" : "No",
     ]);
 
-    const csvContent = [headers, ...rows]
-      .map((row) => row.join(","))
-      .join("\n");
+    const csvContent =
+      [headers, ...rows]
+        .map((row) => row.join(","))
+        .join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -187,6 +194,7 @@ const RenewalManagement = () => {
       </div>
 
       <div className="filter-row">
+        {/* Example "Service" filter - (implementation depends on your app) */}
         <select className="filter-select">
           <option>Service</option>
           <option>Visa Renewal</option>
@@ -194,6 +202,7 @@ const RenewalManagement = () => {
           <option>Tax Consultation</option>
         </select>
 
+        {/* Status filter dropdown */}
         <select
           className="filter-select"
           value={statusFilter}
@@ -239,6 +248,7 @@ const RenewalManagement = () => {
             <th>Client Email</th>
             <th>Status</th>
             <th>Is Verified</th>
+            <th>Next Renewal Date</th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -251,16 +261,20 @@ const RenewalManagement = () => {
                 <td>{doc.status || "N/A"}</td>
                 <td>{doc.isVerified ? "Yes" : "No"}</td>
                 <td>
+                  {doc.nextRenewalDate
+                    ? new Date(doc.nextRenewalDate).toLocaleDateString()
+                    : "N/A"}
+                </td>
+                <td>
                   <Button
-                    className="action-btn view-btn"
                     icon={<EyeOutlined />}
                     onClick={() => navigate(`/document/${doc._id}`)}
                   >
                     View
                   </Button>
                   <Button
-                    className="action-btn delete-btn"
                     icon={<DeleteOutlined />}
+                    danger
                     onClick={() => handleDelete(doc._id)}
                   >
                     Delete
