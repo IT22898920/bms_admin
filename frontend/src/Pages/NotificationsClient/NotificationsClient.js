@@ -109,6 +109,11 @@ const NotificationsClient = () => {
                       Fill Form
                     </Link>
                   ),
+                notification.message.includes("Test") && (
+                  <Link to="/my-requests" key="view-requests">
+                    View Requests
+                  </Link>
+                ),
               ].filter(Boolean)} // Filter out null actions
             >
               <span

@@ -173,9 +173,11 @@ router.get(
         query.timelineStatus = timelineStatus;
       }
 
+      // Fetch documents and sort by createdAt in descending order
       const documents = await Document.find(query)
         .populate("clientID", "name email")
-        .populate("serviceName", "name");
+        .populate("serviceName", "name")
+        .sort({ createdAt: -1 }); // Sorting by createdAt in descending order
 
       const totalDocuments = await Document.countDocuments(query);
 
@@ -193,6 +195,7 @@ router.get(
     }
   })
 );
+
 
 
 /**

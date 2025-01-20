@@ -34,7 +34,7 @@ const CorrectionForm = () => {
         { withCredentials: true }
       );
       message.success("Corrections submitted successfully!");
-      navigate("/dashboard");
+      navigate("/register-user-home");
     } catch (error) {
       console.error("Error submitting corrections:", error);
       message.error("Failed to submit corrections. Please try again.");
