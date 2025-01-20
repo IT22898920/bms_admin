@@ -21,6 +21,7 @@ const AllRequests = () => {
   const [searchTerm, setSearchTerm] = useState(""); // State for search input
   const [currentPage, setCurrentPage] = useState(1); // Current page for pagination
   const [itemsPerPage, setItemsPerPage] = useState(10); // Items per page for pagination
+  const [statusFilter, setStatusFilter] = useState(""); // State for status filter
 
   // Fetch client services from backend
 useEffect(() => {
@@ -34,8 +35,12 @@ useEffect(() => {
         (item, index, self) =>
           index === self.findIndex((t) => t._id === item._id)
       );
+
+      // Sort by createdAt (newest first)
+      uniqueData.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
       setData(uniqueData);
-      setFilteredData(uniqueData); // Initialize filteredData
+      setFilteredData(uniqueData);
       setLoading(false);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to fetch data.");
@@ -47,7 +52,6 @@ useEffect(() => {
 }, []);
 
 
-
   const handleSearch = (e) => {
     setSearchTerm(e.target.value);
     setFilteredData(
@@ -56,6 +60,35 @@ useEffect(() => {
       )
     );
     setCurrentPage(1);
+    
+  };
+
+  const applyFilters = (searchTerm, statusFilter) => {
+    let filtered = data;
+
+    // Apply search filter
+    if (searchTerm) {
+      filtered = filtered.filter((item) =>
+        item.clientName?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    // Apply status filter
+    if (statusFilter) {
+      filtered = filtered.filter(
+        (item) => item.status?.toLowerCase() === statusFilter.toLowerCase()
+      );
+    }
+
+    setFilteredData(filtered);
+    setCurrentPage(1); // Reset to the first page after applying filters
+  };
+
+  // Handle Status Filter
+  const handleStatusFilter = (e) => {
+    const status = e.target.value;
+    setStatusFilter(status);
+    applyFilters(searchTerm, status);
   };
 
   const handleExport = () => {
@@ -227,11 +260,15 @@ useEffect(() => {
           <option>Tax Consultation</option>
         </select>
 
-        <select className="filter-select">
-          <option>Status</option>
-          <option>Active</option>
-          <option>Pending</option>
-          <option>Overdue</option>
+        <select
+          className="filter-select"
+          value={statusFilter}
+          onChange={handleStatusFilter}
+        >
+          <option value="">All Statuses</option>
+          <option value="active">Active</option>
+          <option value="pending">Pending</option>
+          <option value="overdue">Overdue</option>
         </select>
       </div>
 

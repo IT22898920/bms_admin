@@ -4,14 +4,14 @@ import styles from "./auth.module.scss";
 import loginImg from "../../assets/login.png";
 import Card from "../../Components/card/Card";
 import { Link, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
 import Loader from "../../Components/loader/Loader";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [message, setMessage] = useState(""); // To store success or error messages
+  const [isError, setIsError] = useState(false); // To track error or success
 
   const navigate = useNavigate();
 
@@ -20,29 +20,32 @@ const Login = () => {
 
     // Validation
     if (!email || !password) {
-      return toast.error("All fields are required");
+      setMessage("All fields are required.");
+      setIsError(true);
+      return;
     }
 
     try {
       setIsLoading(true);
+      setMessage(""); // Clear previous messages
       const response = await axios.post(
         `${process.env.REACT_APP_BACKEND_URL}/api/users/login`,
         { email, password },
         { withCredentials: true } // Ensure cookies are sent/received
       );
 
-      // Extract user role from the response
       const { role } = response.data;
 
-      toast.success("Login successful!");
+      setMessage("Login successful!");
+      setIsError(false);
 
       // Redirect based on the user's role
       if (role === "admin") {
-        navigate("/admin/dashboard"); // Redirect admin to the dashboard
+        navigate("/admin/dashboard");
       } else if (role === "client") {
-        navigate("/register-user-home"); 
+        navigate("/register-user-home");
       } else if (role === "ScheduledMeetings") {
-        navigate("/admin/SheduleList"); 
+        navigate("/admin/SheduleList");
       } else if (role === "KYC_Management") {
         navigate("/admin/compliance-management/kyc-management");
       } else if (role === "BRN_Tracking") {
@@ -60,14 +63,16 @@ const Login = () => {
       } else if (role === "Done") {
         navigate("/admin/document-management");
       } else {
-        toast.error("Unknown role. Please contact support.");
+        setMessage("Unknown role. Please contact support.");
+        setIsError(true);
       }
     } catch (error) {
-      toast.error(
+      setMessage(
         error.response && error.response.data
           ? error.response.data.message
-          : "Invalid email or password"
+          : "Invalid email or password."
       );
+      setIsError(true);
     } finally {
       setIsLoading(false);
     }
@@ -84,6 +89,13 @@ const Login = () => {
         <Card>
           <div className={styles.form}>
             <h2>Login</h2>
+
+            {/* Display the success or error message */}
+            {message && (
+              <p className={isError ? styles.error : styles.success}>
+                {message}
+              </p>
+            )}
 
             <form onSubmit={loginUser}>
               <input
@@ -117,4 +129,3 @@ const Login = () => {
 };
 
 export default Login;
-
