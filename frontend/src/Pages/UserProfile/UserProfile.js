@@ -24,13 +24,26 @@ import {
 } from "antd";
 import axios from "axios";
 import { toast } from "react-toastify";
+import { Spin, message } from "antd";
+import { HistoryOutlined } from "@ant-design/icons";
 
 const { Option } = Select;
+
+// Timeline stages
+const timelineStages = [
+  { title: "Collecting", description: "Document collection started." },
+  { title: "Screening", description: "Documents under review." },
+  { title: "Processing", description: "Processing the documents." },
+  { title: "Done", description: "Verification completed." },
+];
 
 const UserProfile = () => {
   const [userData, setUserData] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [isScheduleModalVisible, setIsScheduleModalVisible] = useState(false);
+  const [documents, setDocuments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isTimelineModalVisible, setIsTimelineModalVisible] = useState(false);
 
   // For notifications
   const [notifications, setNotifications] = useState([]);
@@ -185,11 +198,53 @@ const UserProfile = () => {
     }
   };
 
+  const fetchUserProfileAndDocuments = async () => {
+    try {
+      const userResponse = await axios.get(
+        `${process.env.REACT_APP_BACKEND_URL}/api/users/getUser`,
+        { withCredentials: true }
+      );
+      setUserData(userResponse.data);
+
+      const documentsResponse = await axios.get(
+        `${process.env.REACT_APP_BACKEND_URL}/api/document/user-profile-timeline`,
+        { withCredentials: true }
+      );
+      setDocuments(documentsResponse.data.documents);
+
+      setLoading(false);
+    } catch (error) {
+      console.error("Error fetching data:", error);
+      message.error("Failed to fetch user data or documents.");
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUserProfileAndDocuments();
+  }, []);
+
+  const getTimelineStatusClass = (currentStatus, stageIndex) => {
+    const currentStatusIndex = timelineStages.findIndex(
+      (stage) => stage.title === currentStatus
+    );
+    return stageIndex <= currentStatusIndex ? "completed" : "";
+  };
+
   // ========================
   // Navigation
   // ========================
   const handleMyRequestsClick = () => {
     navigate("/my-requests");
+  };
+
+  // Open timeline modal
+  const handleTimelineClick = () => {
+    setIsTimelineModalVisible(true);
+  };
+  // Close timeline modal
+  const handleTimelineModalClose = () => {
+    setIsTimelineModalVisible(false);
   };
 
   // ========================
@@ -216,7 +271,13 @@ const UserProfile = () => {
             <li>Services</li>
           </ul>
         </nav>
-
+        <div className="header-actions">
+          <HistoryOutlined
+            className="timeline-main-icon"
+            style={{ fontSize: "24px", cursor: "pointer", color: "blue" }}
+            onClick={handleTimelineClick}
+          />
+        </div>
         <div className="header-actions">
           {/* Bell icon with unread count */}
           <Link to="/notificationsClient" style={{ marginRight: 20 }}>
@@ -276,6 +337,54 @@ const UserProfile = () => {
           </div>
         </div>
       </header>
+      {/* TIMELINE MODAL */}
+      <Modal
+        title="Document Timelines"
+        visible={isTimelineModalVisible}
+        onCancel={handleTimelineModalClose}
+        footer={[
+          <Button key="close" onClick={handleTimelineModalClose}>
+            Close
+          </Button>,
+        ]}
+      >
+        {documents.length > 0 ? (
+          documents.map((doc) => (
+            <div key={doc._id} className="document-section">
+              <h4>Document ID: {doc._id}</h4>
+              <div className="timeline">
+                {timelineStages.map((stage, index) => {
+                  const currentStatusIndex = timelineStages.findIndex(
+                    (s) => s.title === doc.timelineStatus
+                  );
+
+                  const isCompleted = index <= currentStatusIndex;
+
+                  return (
+                    <div
+                      key={index}
+                      className={`timeline-item ${
+                        isCompleted ? "completed" : ""
+                      }`}
+                    >
+                      <div className="status-icon">
+                        {isCompleted ? "✔" : "○"}
+                      </div>
+                      <div className="timeline-content">
+                        <h4>{stage.title}</h4>
+                        <p>{stage.description}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))
+        ) : (
+          <p>No documents found.</p>
+        )}
+      </Modal>
+
 
       {/* MAIN CONTENT */}
       <div className="details-container">

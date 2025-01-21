@@ -720,5 +720,58 @@ router.get(
 
 
 
+router.get(
+  "/user-profile-timeline",
+  protect,
+  asyncHandler(async (req, res) => {
+    try {
+      const userId = req.user._id;
+
+      // Fetch documents for the logged-in user and populate the service name and client info
+      const documents = await Document.find({ clientID: userId })
+        .populate("serviceName", "name") // Populate the service name
+        .populate("clientID", "name email") // Populate client info
+        .select("formData status timeline timelineStatus serviceName createdAt")
+        .sort({ createdAt: -1 });
+
+      console.log("Documents before mapping:", documents); // Log documents for debugging
+
+      if (!documents || documents.length === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "No documents found for this user",
+        });
+      }
+
+      // Modify the response to show service name and client name, handling missing data
+      const responseDocuments = documents.map((document) => ({
+        serviceName: document.serviceName
+          ? document.serviceName.name
+          : "No Service Name",
+        clientID: document.clientID ? document.clientID.name : "No Client Name",
+        formData: document.formData,
+        status: document.status,
+        timelineStatus: document.timelineStatus,
+        createdAt: document.createdAt,
+      }));
+
+      res.status(200).json({
+        success: true,
+        documents: responseDocuments,
+      });
+    } catch (error) {
+      console.error("Error fetching user profile timeline:", error);
+      res.status(500).json({
+        success: false,
+        message: "An error occurred while fetching the timeline",
+      });
+    }
+  })
+);
+
+
+
+
+
 
 module.exports = router;

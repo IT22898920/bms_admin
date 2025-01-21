@@ -101,3 +101,54 @@
 .logout-btn:hover {
   background-color: #d9363e;
 }
+/* Timeline Item Styling */
+.timeline {
+  list-style-type: none;
+  padding-left: 0;
+}
+
+.timeline-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.timeline-item.completed .status-icon {
+  color: green;
+}
+
+.status-icon {
+  font-size: 18px;
+  margin-right: 10px;
+}
+
+.timeline-content {
+  flex: 1;
+}
+
+.timeline-content h4 {
+  margin: 0;
+  font-weight: bold;
+}
+
+.timeline-content p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #fff;
+  padding: 10px 20px;
+  border-bottom: 1px solid #ddd;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+/* Logo */
+.header .logo img {
+  max-width: 120px;
+  height: auto;
+}
