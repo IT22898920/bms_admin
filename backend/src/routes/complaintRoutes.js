@@ -27,10 +27,11 @@ const storage = new CloudinaryStorage({
   params: {
     folder: "complaints",
     allowed_formats: ["jpg", "jpeg", "png", "pdf", "doc", "docx"],
-    resource_type: "auto", // Enables handling of non-image files
-    //access_mode: "public",
+    resource_type: "auto",
+    access_mode: "public", // Ensure the file is publicly accessible
   },
 });
+
 
 const upload = multer({ storage });
 
@@ -62,6 +63,7 @@ router.post(
     }
 
     const fileAttachment = req.file ? req.file.path : null;
+console.log("Uploaded file path:", req.file.path);
 
     // Create the complaint
     const complaint = await Complaint.create({
