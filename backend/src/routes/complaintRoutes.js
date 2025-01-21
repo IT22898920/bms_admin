@@ -113,7 +113,7 @@ router.get(
     "KYC_Management",
     "BRN_Tracking",
     "RegulatoryMonitoring",
-    "ComplianceDocumentation",
+    "ComplianceDocumentation"
   ),
   async (req, res) => {
     try {
@@ -143,8 +143,10 @@ router.get(
         });
       }
 
-      // Fetch complaints matching the subject
-      const complaints = await Complaint.find({ complaintSubject: subject });
+      // Fetch complaints matching the subject and sort by createdAt in descending order (latest first)
+      const complaints = await Complaint.find({
+        complaintSubject: subject,
+      }).sort({ createdAt: -1 }); // Sorting complaints by creation date, latest first
 
       if (complaints.length === 0) {
         return res
@@ -170,6 +172,7 @@ router.get(
     }
   }
 );
+
 
 const createComplaintNotification = async (userId, complaintId) => {
   const complaint = await Complaint.findById(complaintId);
