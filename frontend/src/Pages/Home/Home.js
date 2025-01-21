@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import ProfessionalImage from "../../img/istockphoto-1916729901-1024x1024.jpg";
 import MeetingImage from "../../img/pexels-cowomen-1058097-2041393.jpg";
 import VisaImage from "../../img/pexels-cytonn-955395.jpg";
@@ -7,11 +7,87 @@ import LicensingImage from "../../img/pexels-divinetechygirl-1181425.jpg";
 import PayrollImage from "../../img/pexels-divinetechygirl-1181563.jpg";
 import LOGO from "../../img/ll.png";
 import BackgroundImage from "../../img/pexels-divinetechygirl-1181224.jpg";
-import { Link } from "react-router-dom";
-
+import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
+import {
+  Modal,
+  Form,
+  Input,
+  Select,
+  Button,
+  Upload,
+  Menu,
+  Badge,
+  Dropdown,
+  message,
+} from "antd";
 import "./Home.css";
+const { Option } = Select;
 
 const Home = () => {
+  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [form] = Form.useForm(); // Ant Design form instance
+  const [serviceNames, setServiceNames] = useState([]); // State for service names
+
+const fetchServiceNames = async () => {
+  try {
+    const response = await axios.get(
+      `${process.env.REACT_APP_BACKEND_URL}/api/forms/service-names`,
+      { withCredentials: true }
+    );
+    console.log(response.data); // Log response to see its structure
+    setServiceNames(response.data.data);
+  } catch (error) {
+    console.error("Error fetching service names:", error);
+  }
+};
+
+
+
+useEffect(() => {
+  // Fetch service names from backend
+  const fetchServiceNames = async () => {
+    try {
+      const response = await axios.get(
+        `${process.env.REACT_APP_BACKEND_URL}/api/forms/service-names-unregister`,
+        { withCredentials: true }
+      );
+      setServiceNames(response.data.data);
+    } catch (error) {
+      console.error("Error fetching service names:", error);
+    }
+  };
+
+  fetchServiceNames();
+}, []);
+
+    
+
+  // Submit new client service
+  const onFinish = async (values) => {
+    try {
+      await axios.post(
+        `${process.env.REACT_APP_BACKEND_URL}/api/client-service/create-unregister`,
+        values,
+        { withCredentials: true }
+      );
+      message.success("Client service submitted successfully!");
+      setIsModalVisible(false);
+    } catch (error) {
+      console.error("Error submitting client service:", error);
+      message.error("Failed to submit client service. Please try again.");
+    }
+  };
+
+  
+
+  const showModal = () => {
+    setIsModalVisible(true);
+  };
+  const handleCancel = () => {
+    setIsModalVisible(false);
+  };
+
   return (
     <div className="landing-page">
       {/* Header */}
@@ -42,7 +118,9 @@ const Home = () => {
             From visa processing to tax consultations, we handle the
             complexities so you can focus on growth.
           </p>
-          <button className="btn-primary">Explore Services</button>
+          <button className="btn-primary" onClick={showModal}>
+            Explore Services
+          </button>
         </div>
         <div className="hero-images">
           <div className="image-wrapper">
@@ -53,6 +131,76 @@ const Home = () => {
           </div>
         </div>
       </section>
+      {/* Modal for Form */}
+      <Modal
+        title="Client Service Management"
+        visible={isModalVisible}
+        onCancel={handleCancel}
+        footer={null}
+      >
+        <Form form={form} layout="vertical" onFinish={onFinish}>
+          <Form.Item
+            name="clientName"
+            label="Client Name"
+            rules={[
+              { required: true, message: "Please enter the client's name" },
+            ]}
+          >
+            <Input placeholder="Client Name" />
+          </Form.Item>
+          <Form.Item
+            name="clientemail"
+            label="Client Email"
+            rules={[
+              { required: true, message: "Please enter the client's email" },
+              { type: "email", message: "Please enter a valid email address" },
+            ]}
+          >
+            <Input placeholder="Client Email" />
+          </Form.Item>
+
+          <Form.Item
+            name="clientnumber"
+            label="Client Contact Number"
+            rules={[
+              {
+                required: true,
+                message: "Please enter the client's contact number",
+              },
+            ]}
+          >
+            <Input placeholder="Client Contact Number" />
+          </Form.Item>
+          <Form.Item
+            name="serviceName"
+            label="Service Name"
+            rules={[
+              { required: true, message: "Please select a service name" },
+            ]}
+          >
+            <Select placeholder="Select Service">
+              {serviceNames.length > 0 ? (
+                serviceNames.map((serviceName, index) => (
+                  <Option key={index} value={serviceName}>
+                    {serviceName}
+                  </Option>
+                ))
+              ) : (
+                <Option value="">No services available</Option>
+              )}
+            </Select>
+          </Form.Item>
+
+          <Form.Item name="serviceDescription" label="Service Description">
+            <Input.TextArea rows={4} placeholder="Description of the service" />
+          </Form.Item>
+          <Form.Item>
+            <Button type="primary" htmlType="submit" block>
+              Submit Client Service
+            </Button>
+          </Form.Item>
+        </Form>
+      </Modal>
       {/* About Us Section */}
       <section className="about-us">
         <div className="about-image">

@@ -229,6 +229,25 @@ const getServiceNames = asyncHandler(async (req, res) => {
 });
 
 
+
+
+const getServiceNamesUnregister = asyncHandler(async (req, res) => {
+  try {
+    const services = await Form.find({}, "servicename"); // Fetch only the 'servicename' field
+    const serviceNames = services.map((service) => service.servicename);
+
+    res.status(200).json({
+      message: "Service names retrieved successfully",
+      data: serviceNames,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to retrieve service names. Please try again later.",
+      error: error.message,
+    });
+  }
+});
+
 // const sendFormToClient = asyncHandler(async (req, res) => {
 //   const { email, formId } = req.body;
 
@@ -408,6 +427,7 @@ module.exports = {
   updateForm,
   getServiceDetails,
   getServiceNames,
+  getServiceNamesUnregister,
   // sendFormToClient,
   sendFormWithDetails,
   getFormPreview,

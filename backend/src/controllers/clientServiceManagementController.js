@@ -44,6 +44,48 @@ const createClientService = asyncHandler(async (req, res) => {
   }
 });
 
+const createClientServiceUnregister = asyncHandler(async (req, res) => {
+  const {
+    clientName,
+    clientemail,
+    clientnumber,
+    serviceName,
+    serviceDescription,
+    status,
+  } = req.body;
+
+  // Validate required fields
+  if (!clientName || !clientemail || !clientnumber || !serviceName) {
+    res.status(400);
+    throw new Error("All required fields must be filled.");
+  }
+
+  try {
+    // Create a new client service entry
+    const clientService = new ClientServiceManagement({
+      clientName,
+      clientemail,
+      clientnumber,
+      serviceName,
+      serviceDescription,
+      status: status || "pending", // Default status is pending
+    });
+
+    // Save to the database
+    const savedClientService = await clientService.save();
+
+    // Return response
+    res.status(201).json({
+      message: "Client service created successfully.",
+      data: savedClientService,
+    });
+  } catch (error) {
+    res.status(500);
+    throw new Error("Failed to create client service. Please try again.");
+  }
+});
+
+
 // Get All Client Service Management Entries
 const getAllClientServices = asyncHandler(async (req, res) => {
   try {
@@ -187,6 +229,7 @@ const sendServiceFormEmail = asyncHandler(async (req, res) => {
 
 module.exports = {
   createClientService,
+  createClientServiceUnregister,
   getAllClientServices,
   deleteClientService,
   updateClientServiceStatus,

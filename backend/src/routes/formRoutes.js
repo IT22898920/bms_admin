@@ -12,7 +12,8 @@ const {
   sendFormToClient,
   sendFormWithDetails,
   getFormPreview,
-  getClientServices, // Import the new controller function
+  getClientServices,
+  getServiceNamesUnregister,
 } = require("../controllers/formController");
 
 const router = express.Router();
@@ -20,6 +21,7 @@ const router = express.Router();
 // Define specific routes first
 // Get all service names
 router.get("/service-names", protect, getServiceNames);
+router.get("/service-names-unregister", getServiceNamesUnregister);
 
 // Create a new form
 router.post("/create", protect, adminOnly, createForm);
