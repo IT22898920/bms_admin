@@ -31,6 +31,10 @@ const clientServiceManagementSchema = mongoose.Schema(
       enum: ["active", "inactive", "pending", "completed"], // Enum for predefined statuses
       default: "pending",
     },
+    isRegistered: {
+      type: Boolean,
+      default: false, // false means unregistered
+    },
   },
   {
     timestamps: true, // Automatically add `createdAt` and `updatedAt` fields

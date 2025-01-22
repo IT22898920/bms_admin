@@ -3,6 +3,7 @@ const User = require("../models/clientModel");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 const Notification = require("../models/notificationModel");
+const ClientServiceManagement = require("../models/clientServiceManagementModel"); // Import ClientServiceManagement model
 
 
 // Generate Token
@@ -12,7 +13,7 @@ const generateToken = (id) => {
 
 // Register User
 const registerUser = asyncHandler(async (req, res) => {
-  const { name, email, password ,role} = req.body;
+  const { name, email, password, role } = req.body;
   console.log(req.body);
 
   // Validation
@@ -44,6 +45,12 @@ const registerUser = asyncHandler(async (req, res) => {
     role,
     // stripeCustomerId: customer.id,
   });
+
+  // Update ClientServiceManagement to set isRegistered to true
+  await ClientServiceManagement.updateMany(
+    { clientemail: email, isRegistered: false }, // Find unregistered service requests for this email
+    { isRegistered: true } // Set isRegistered to true
+  );
 
   //   Generate Token
   const token = generateToken(user._id);

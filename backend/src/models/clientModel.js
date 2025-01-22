@@ -53,6 +53,10 @@ const clientSchema = new mongoose.Schema(
       default: "Active",
       enum: ["Active", "Suspended"],
     },
+    isRegistered: {
+      type: Boolean,
+      default: false, // Default value is false until client is registered
+    },
   },
 
   {

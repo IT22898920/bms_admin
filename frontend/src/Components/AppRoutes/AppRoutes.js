@@ -47,6 +47,7 @@ import NotificationsClient from "../../Pages/NotificationsClient/NotificationsCl
 import NotificationsAdmin from "../../Pages/NotificationsAdmin/NotificationsAdmin";
 import CreateRole from "../../Pages/CreateRole/CreateRole";
 import Phase2Details from "../../Pages/Phase2Details/Phase2Details";
+import GetUnregisteredClientServices from "../../Pages/GetUnregisteredClientServices/GetUnregisteredClientServices";
 
 function AppRoutes() {
   return (
@@ -87,6 +88,11 @@ function AppRoutes() {
           element={<ServiceManagement />}
         ></Route>
         <Route path="/admin/all-requests" element={<AllRequests />}></Route>
+        <Route
+          path="admin/getUnregisteredClientServices"
+          element={<GetUnregisteredClientServices />}
+        ></Route>
+
         <Route
           path="/admin/all-services-grid"
           element={<GetAllServiceGrid />}

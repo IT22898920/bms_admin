@@ -47,7 +47,7 @@ const UserRegister = () => {
   };
 
   const validateEmail = (email) => {
-    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const regex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     return regex.test(email);
   };
 
@@ -69,7 +69,6 @@ const UserRegister = () => {
     }
 
     const userData = { name, email, password, role };
-    console.log(userData); // Debug: Ensure all data is correct
 
     try {
       setIsLoading(true);
@@ -141,11 +140,15 @@ const UserRegister = () => {
                 required
               >
                 <option value="">Select Role</option>
-                {roles.map((role) => (
-                  <option key={role._id} value={role.name}>
-                    {role.name}
-                  </option>
-                ))}
+                {roles.length === 0 ? (
+                  <option>Loading roles...</option>
+                ) : (
+                  roles.map((role) => (
+                    <option key={role._id} value={role.name}>
+                      {role.name}
+                    </option>
+                  ))
+                )}
               </select>
               <button type="submit" className="--btn --btn-primary --btn-block">
                 Register

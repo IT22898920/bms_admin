@@ -13,29 +13,26 @@ const createClientService = asyncHandler(async (req, res) => {
     status,
   } = req.body;
 
-  // Validate required fields
   if (!clientName || !clientemail || !clientnumber || !serviceName) {
     res.status(400);
     throw new Error("All required fields must be filled.");
   }
 
   try {
-    // Create a new client service entry
     const clientService = new ClientServiceManagement({
       clientName,
       clientemail,
       clientnumber,
       serviceName,
       serviceDescription,
-      status: status || "pending", // Default status is pending
+      status: status || "pending",
+      isRegistered: true, // Set this to false for unregistered clients
     });
 
-    // Save to the database
     const savedClientService = await clientService.save();
 
-    // Return response
     res.status(201).json({
-      message: "Client service created successfully.",
+      message: "Client service created successfully for unregistered client.",
       data: savedClientService,
     });
   } catch (error) {
@@ -44,6 +41,7 @@ const createClientService = asyncHandler(async (req, res) => {
   }
 });
 
+// Create a client service request (unregistered client)
 const createClientServiceUnregister = asyncHandler(async (req, res) => {
   const {
     clientName,
@@ -54,29 +52,26 @@ const createClientServiceUnregister = asyncHandler(async (req, res) => {
     status,
   } = req.body;
 
-  // Validate required fields
   if (!clientName || !clientemail || !clientnumber || !serviceName) {
     res.status(400);
     throw new Error("All required fields must be filled.");
   }
 
   try {
-    // Create a new client service entry
     const clientService = new ClientServiceManagement({
       clientName,
       clientemail,
       clientnumber,
       serviceName,
       serviceDescription,
-      status: status || "pending", // Default status is pending
+      status: status || "pending",
+      isRegistered: false, // Set this to false for unregistered clients
     });
 
-    // Save to the database
     const savedClientService = await clientService.save();
 
-    // Return response
     res.status(201).json({
-      message: "Client service created successfully.",
+      message: "Client service created successfully for unregistered client.",
       data: savedClientService,
     });
   } catch (error) {
@@ -84,6 +79,8 @@ const createClientServiceUnregister = asyncHandler(async (req, res) => {
     throw new Error("Failed to create client service. Please try again.");
   }
 });
+
+
 
 
 // Get All Client Service Management Entries
@@ -224,6 +221,83 @@ const sendServiceFormEmail = asyncHandler(async (req, res) => {
   }
 });
 
+// Get all client service requests for unregistered clients
+const getUnregisteredClientServices = asyncHandler(async (req, res) => {
+  try {
+    // Fetch all client services where isRegistered is false
+    const unregisteredClientServices = await ClientServiceManagement.find({
+      isRegistered: false,
+    });
+
+    // If no unregistered services are found, return an appropriate message
+    if (unregisteredClientServices.length === 0) {
+      return res.status(404).json({
+        message: "No services found for unregistered clients.",
+      });
+    }
+
+    // Return the list of unregistered client services
+    res.status(200).json({
+      message: "Unregistered client services retrieved successfully.",
+      data: unregisteredClientServices,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to retrieve service list.",
+      error: error.message,
+    });
+  }
+});
+
+const sendServiceFormUnregisterEmail = asyncHandler(async (req, res) => {
+  const { email, serviceName } = req.body;
+
+  if (!email || !serviceName) {
+    return res
+      .status(400)
+      .json({ message: "Email and Service Name are required." });
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    return res.status(400).json({ message: "Invalid email address." });
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      service: "Gmail",
+      auth: {
+        user: process.env.EMAIL_USER, // Your Gmail account
+        pass: process.env.EMAIL_PASS, // Your Gmail password or app-specific password
+      },
+    });
+
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
+      to: email,
+      subject: `Service Form for ${serviceName}`,
+      html: `
+        <h1>Welcome to Our Service</h1>
+        <p>Dear Client,</p>
+        <p>We have successfully registered you, and your temporary password is: <strong>123456</strong>.</p>
+        <p>Now, you need to log in and reset your password.</p>
+        <p>You can also check your service status by visiting your <a href="http://localhost:3000/login" target="_blank">profile</a> and accessing your <strong>My Request Form</strong>.</p>
+      `,
+    };
+
+    // Send the email
+    await transporter.sendMail(mailOptions);
+    res.status(200).json({ message: "Service form email sent successfully!" });
+  } catch (error) {
+    console.error("Error sending email:", error.message);
+    res
+      .status(500)
+      .json({ message: "Failed to send email.", error: error.message });
+  }
+});
+
+
+
 
 
 
@@ -234,4 +308,6 @@ module.exports = {
   deleteClientService,
   updateClientServiceStatus,
   sendServiceFormEmail,
+  getUnregisteredClientServices,
+  sendServiceFormUnregisterEmail,
 };

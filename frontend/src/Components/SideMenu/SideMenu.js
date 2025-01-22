@@ -45,9 +45,20 @@ function SideMenu() {
         <Menu.Item key="/admin/service-management" icon={<SettingOutlined />}>
           Service Management
         </Menu.Item>
-        <Menu.Item key="/admin/all-requests" icon={<SettingOutlined />}>
-           Clients Request Services 
-        </Menu.Item>
+
+        <SubMenu
+          key="/admin/compliance-management"
+          icon={<SettingOutlined />}
+          title="Request Services"
+        >
+          <Menu.Item key="/admin/all-requests">
+            Clients Request Services
+          </Menu.Item>
+          <Menu.Item key="/admin/getUnregisteredClientServices">
+            Get Unregistered Client Services
+          </Menu.Item>
+        </SubMenu>
+
         <Menu.Item key="/admin/renewal-management" icon={<ReloadOutlined />}>
           Renewal Management
         </Menu.Item>
