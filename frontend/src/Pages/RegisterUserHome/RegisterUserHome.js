@@ -22,8 +22,12 @@ import {
   message,
 } from "antd";
 import { UploadOutlined, BellOutlined } from "@ant-design/icons";
-
+// Video Import
+import Video from "../../assets/video.mp4"; // Add the video path
 import "./RegisterUserHome.css";
+import backgroundVideo from "../../assets/backgroundVideo.mp4";
+
+
 const { Option } = Select;
 
 const RegisterUserHome = () => {
@@ -182,7 +186,7 @@ const RegisterUserHome = () => {
         </div>
       </header>
 
-      {/* Hero Section */}
+      {/* Hero Section with Video */}
       <section className="hero">
         <div className="hero-content">
           <h1>Professional Business Services to Help You Thrive</h1>
@@ -195,11 +199,12 @@ const RegisterUserHome = () => {
           </button>
         </div>
         <div className="hero-images">
-          <div className="image-wrapper">
-            <img src={ProfessionalImage} alt="Professional Woman" />
-          </div>
-          <div className="image-wrapper1">
-            <img src={MeetingImage} alt="Business Meeting" />
+          <div className="video-container">
+            {/* Autoplay and Muted Attributes Added */}
+            <video width="100%" height="auto" autoPlay muted loop>
+              <source src={Video} type="video/mp4" />
+              Your browser does not support the video tag.
+            </video>
           </div>
         </div>
       </section>
@@ -366,10 +371,11 @@ const RegisterUserHome = () => {
       {/* Footer */}
       <footer className="footer-section">
         {/* Connect Section */}
-        <div
-          className="footer-connect"
-          style={{ backgroundImage: `url(${BackgroundImage})` }}
-        >
+        <div className="footer-connect">
+          <video autoPlay muted loop>
+            <source src={backgroundVideo} type="video/mp4" />
+            Your browser does not support the video tag.
+          </video>
           <div className="footer-content">
             <h3>Have Questions? Let’s Connect!</h3>
             <button className="btn-primary">Contact Us</button>

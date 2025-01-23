@@ -22,6 +22,11 @@ import {
   message,
 } from "antd";
 import "./Home.css";
+// Video Import
+import Video from "../../assets/video.mp4"; // Add the video path
+import backgroundVideo from "../../assets/backgroundVideo.mp4";
+
+
 const { Option } = Select;
 
 const Home = () => {
@@ -110,7 +115,7 @@ useEffect(() => {
         </nav>
         <button className="enquire-btn">Enquire Now</button>
       </header>
-      {/* Hero Section */}
+      {/* Hero Section with Video */}
       <section className="hero">
         <div className="hero-content">
           <h1>Professional Business Services to Help You Thrive</h1>
@@ -123,11 +128,12 @@ useEffect(() => {
           </button>
         </div>
         <div className="hero-images">
-          <div className="image-wrapper">
-            <img src={ProfessionalImage} alt="Professional Woman" />
-          </div>
-          <div className="image-wrapper1">
-            <img src={MeetingImage} alt="Business Meeting" />
+          <div className="video-container">
+            {/* Autoplay and Muted Attributes Added */}
+            <video width="100%" height="auto" autoPlay muted loop>
+              <source src={Video} type="video/mp4" />
+              Your browser does not support the video tag.
+            </video>
           </div>
         </div>
       </section>
@@ -295,10 +301,11 @@ useEffect(() => {
       {/* Footer */}
       <footer className="footer-section">
         {/* Connect Section */}
-        <div
-          className="footer-connect"
-          style={{ backgroundImage: `url(${BackgroundImage})` }}
-        >
+        <div className="footer-connect">
+          <video autoPlay muted loop>
+            <source src={backgroundVideo} type="video/mp4" />
+            Your browser does not support the video tag.
+          </video>
           <div className="footer-content">
             <h3>Have Questions? Let’s Connect!</h3>
             <button className="btn-primary">Contact Us</button>

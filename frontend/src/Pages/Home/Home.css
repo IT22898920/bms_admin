@@ -367,33 +367,40 @@ height: 241px;
 
 /* Connect Section */
 .footer-connect {
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  color: white;
-  text-align: center;
-  padding: 60px 20px;
+  position: relative;
+  height: 400px; /* Adjust the height as needed */
+  overflow: hidden;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  position: relative;
+  text-align: center;
 }
 
-.footer-connect::after {
+.footer-connect video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* Ensures the video covers the entire container */
+  z-index: 0;
+}
+
+.footer-connect::before {
   content: "";
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.5); /* Dark overlay */
-  z-index: 0;
+  background: rgba(0, 0, 0, 0.5); /* Semi-transparent dark overlay */
+  z-index: 1;
 }
 
 .footer-content {
   position: relative;
-  z-index: 1;
+  z-index: 2; /* Ensure text appears above the overlay and video */
+  color: #ffffff; /* White text for better contrast */
 }
 
 .footer-content h3 {
