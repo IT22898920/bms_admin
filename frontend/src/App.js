@@ -9,6 +9,8 @@ import "react-toastify/dist/ReactToastify.css";
 
 function App() {
   const location = useLocation();
+
+  // Update this line to check if the route is for reset password, ignoring the reset token
   const noHeaderAndMenuRoutes = [
     "/",
     "/login",
@@ -18,11 +20,13 @@ function App() {
     "/my-requests",
     "/user-profile",
     "/clientServiceForm",
+    "/forgotpassword",
   ];
 
+  // Use `startsWith` for dynamic matching of reset password route with any token
   const isNoHeaderAndMenu =
     noHeaderAndMenuRoutes.includes(location.pathname) ||
-    location.pathname.startsWith("/correction-form/");
+    location.pathname.startsWith("/resetpassword/");
 
   return (
     <div className="App">
@@ -35,6 +39,7 @@ function App() {
         pauseOnHover
         draggable
       />
+      {/* Only render header, side menu, and footer if it's not a reset password route */}
       {!isNoHeaderAndMenu && <AppHeader />}
       <div className="MainContent">
         {!isNoHeaderAndMenu && <SideMenu className="SideMenu" />}

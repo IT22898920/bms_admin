@@ -121,6 +121,13 @@ const Login = () => {
               <p>Don't have an account?</p>
               <Link to="/register">Register</Link>
             </span>
+
+            {/* Forgot Password link */}
+            <div className={styles.forgotPassword}>
+              <p>
+                <Link to="/forgotpassword">Forgot your password?</Link>
+              </p>
+            </div>
           </div>
         </Card>
       </section>

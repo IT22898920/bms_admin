@@ -48,6 +48,8 @@ import NotificationsAdmin from "../../Pages/NotificationsAdmin/NotificationsAdmi
 import CreateRole from "../../Pages/CreateRole/CreateRole";
 import Phase2Details from "../../Pages/Phase2Details/Phase2Details";
 import GetUnregisteredClientServices from "../../Pages/GetUnregisteredClientServices/GetUnregisteredClientServices";
+import ForgotPassword from "../../Pages/auth/ForgotPassword";
+import ResetPassword from "../../Pages/auth/ResetPassword";
 
 function AppRoutes() {
   return (
@@ -55,6 +57,9 @@ function AppRoutes() {
       <ToastContainer position="top-center" />
 
       <Routes>
+        <Route path="/forgotpassword" element={<ForgotPassword />} />
+        <Route path="/resetpassword/:resetToken" element={<ResetPassword />} />
+
         <Route path="/admin/dashboard" element={<Dashboard />}></Route>
         <Route
           path="/client-management-details/:id"

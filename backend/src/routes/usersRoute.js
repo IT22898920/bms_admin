@@ -13,6 +13,9 @@ const {
   getClientServices,
   getAllUsersExceptClients,
   updateUserStatus,
+  changePassword,
+  forgotPassword,
+  resetPassword,
 } = require("../controllers/userController");
 const { protect, adminOnly } = require("../middlewares/authhMiddleware");
 const router = express.Router();
@@ -40,5 +43,7 @@ router.get(
   getAllUsersExceptClients
 );
 router.patch("/update-status/:id", protect, adminOnly, updateUserStatus);
-
+router.patch("/changepassword", protect, changePassword);
+router.post("/forgotpassword", forgotPassword);
+router.put("/resetpassword/:resetToken", resetPassword);
 module.exports = router;
