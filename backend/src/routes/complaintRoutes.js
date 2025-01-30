@@ -39,7 +39,7 @@ const upload = multer({ storage });
 router.post(
   "/creates",
   protect, // Ensure the user is authenticated
-  upload.single("fileAttachment"), // Handle file upload
+  upload.single("fileAttachment"), // Handle file upload (optional)
   asyncHandler(async (req, res) => {
     const {
       firstName,
@@ -62,8 +62,9 @@ router.post(
       throw new Error("All fields are required");
     }
 
+    // If file is uploaded, assign the file path, otherwise set it as null
     const fileAttachment = req.file ? req.file.path : null;
-console.log("Uploaded file path:", req.file.path);
+    console.log("Uploaded file path:", fileAttachment);
 
     // Create the complaint
     const complaint = await Complaint.create({
@@ -73,7 +74,7 @@ console.log("Uploaded file path:", req.file.path);
       contactNumber,
       complaintSubject,
       complaintDetails,
-      fileAttachment,
+      fileAttachment, // fileAttachment will be null if no file was uploaded
     });
 
     if (complaint) {
@@ -95,14 +96,6 @@ console.log("Uploaded file path:", req.file.path);
     }
   })
 );
-
-
-
-
-
-
-
-
 
 
 router.get(
@@ -204,8 +197,6 @@ router.get("/complaints", async (req, res) => {
     res.status(500).json({ message: "Internal Server Error" });
   }
 });
-
-
 
 
 module.exports = router;
