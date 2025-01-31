@@ -25,7 +25,11 @@ const notificationSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    
+    metadata: {
+      reason: { type: String },
+      corrections: [{ type: String }],
+      rejectionFileUrl: { type: String }, // Add rejection file URL field
+    },
   },
   { timestamps: true }
 );

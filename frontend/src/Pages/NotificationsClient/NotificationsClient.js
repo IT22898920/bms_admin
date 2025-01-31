@@ -109,6 +109,15 @@ const NotificationsClient = () => {
                       Fill Form
                     </Link>
                   ),
+                notification.metadata?.rejectionFileUrl && (
+                  <a
+                    href={notification.metadata.rejectionFileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    View Rejection File
+                  </a>
+                ),
                 notification.message.includes("Test") && (
                   <Link to="/my-requests" key="view-requests">
                     View Requests
