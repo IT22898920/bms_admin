@@ -41,6 +41,9 @@ const upload = multer({
   },
 });
 
+
+
+
 router.post(
   "/create",
   protect, // Middleware to verify user token
@@ -537,104 +540,76 @@ const sendNotificationToClient = async (
 };
 
 // Verify or Reject a Document
-router.put(
-  "/verify-document/:id",
-  protect, // Middleware to ensure user is authenticated
-  // adminOnly, // Middleware to ensure user is an admin
-  asyncHandler(async (req, res) => {
-    try {
-      const { id } = req.params; // Document ID
-      const { status, rejectionReason, corrections } = req.body; // Data from request body
+// Handle the verification or rejection of a document
+router.put("/verify-document/:id", upload.single("rejectionFile"), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, rejectionReason, corrections } = req.body;
 
-      // Validate the document ID
-      if (!mongoose.Types.ObjectId.isValid(id)) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid document ID format.",
-        });
+    // Handle file upload (if any)
+    let rejectionFileUrl = null;
+    if (req.file) {
+      rejectionFileUrl = req.file.path; // Cloudinary file URL
+    }
+
+    // Validate the document ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Invalid document ID format." });
+    }
+
+    const document = await Document.findById(id).populate("clientID");
+    if (!document) {
+      return res.status(404).json({ success: false, message: "Document not found." });
+    }
+
+    // Handle document status update
+    if (status === "Verified") {
+      document.status = "Verified";
+      document.isVerified = true;
+      await document.save();
+      return res.status(200).json({ success: true, message: "Document verified successfully.", document });
+    }
+
+    // Handle document rejection
+    if (status === "Rejected") {
+      if (!rejectionReason || !Array.isArray(corrections) || corrections.length === 0) {
+        return res.status(400).json({ success: false, message: "Rejection reason and a list of corrections are required for rejection." });
       }
 
-      // Find the document and populate client details
-      const document = await Document.findById(id).populate("clientID");
-      if (!document) {
-        return res.status(404).json({
-          success: false,
-          message: "Document not found.",
-        });
-      }
+      document.status = "Rejected";
+      document.isVerified = false;
+      document.adminRemarks = { rejectionReason };
+      document.corrections = corrections;
+      document.rejectionFile = rejectionFileUrl || null;
 
-      // Handle "Verified" status
-      if (status === "Verified") {
-        document.status = "Verified";
-        document.isVerified = true;
+      await document.save();
 
-        await document.save();
+      // Send notification to client
+      await sendNotificationToClient(
+        document.clientID._id,
+        document._id,
+        `Your document has been rejected. Reason: ${rejectionReason}`,
+        rejectionReason,
+        corrections
+      );
 
-        // Create a notification for the client
-        const notification = new Notification({
-          userId: document.clientID._id, // Client ID
-          documentId: document._id, // Document ID
-          message: "Your document has been successfully verified.",
-          status: "Verified", // Add status for frontend use
-        });
-        await notification.save();
-
-        return res.status(200).json({
-          success: true,
-          message: "Document verified, and client notified successfully.",
-          document,
-        });
-      }
-
-      // Handle "Rejected" status
-      if (status === "Rejected") {
-        // Validate rejection details
-        if (!rejectionReason || !Array.isArray(corrections) || corrections.length === 0) {
-          return res.status(400).json({
-            success: false,
-            message:
-              "Rejection reason and a list of corrections are required for rejection.",
-          });
-        }
-
-        document.status = "Rejected";
-        document.isVerified = false;
-        document.adminRemarks = { rejectionReason };
-        document.corrections = corrections;
-
-        await document.save();
-
-        // Create a notification for the client
-        const notification = new Notification({
-          userId: document.clientID._id, // Client ID
-          documentId: document._id, // Document ID
-          message: `Your document has been rejected. Reason: ${rejectionReason}`,
-          status: "Rejected", // Add status for frontend use
-        });
-        await notification.save();
-
-        return res.status(200).json({
-          success: true,
-          message: "Document rejected, and client notified successfully.",
-          document,
-        });
-      }
-
-      // If the status is neither "Verified" nor "Rejected"
-      return res.status(400).json({
-        success: false,
-        message:
-          "Invalid status. Only 'Verified' and 'Rejected' are supported.",
-      });
-    } catch (error) {
-      console.error("Error verifying/rejecting document:", error);
-      return res.status(500).json({
-        success: false,
-        message: "An error occurred while processing the document.",
+      return res.status(200).json({
+        success: true,
+        message: "Document rejected and client notified successfully.",
+        document,
       });
     }
-  })
-);
+
+    return res.status(400).json({
+      success: false,
+      message: "Invalid status. Only 'Verified' and 'Rejected' are supported.",
+    });
+  } catch (error) {
+    console.error("Error verifying/rejecting document:", error);
+    return res.status(500).json({ success: false, message: "An error occurred while processing the document." });
+  }
+});
+
 
 
 

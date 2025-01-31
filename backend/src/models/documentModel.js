@@ -64,6 +64,10 @@ const formSchema = new mongoose.Schema(
       enum: ["Collecting", "Screening", "Processing", "Done"],
       default: "Collecting", // Initially, the timeline starts at "Collecting".
     },
+    rejectionFile: {
+      type: String,
+      required: false,
+    },
   },
   { timestamps: true }
 );
@@ -95,6 +99,7 @@ formSchema.virtual("calculatedMissingFields").get(function () {
 
   return missing; // Return the list of missing fields
 });
+
 
 // Middleware to hash the password before saving
 formSchema.pre("save", async function (next) {

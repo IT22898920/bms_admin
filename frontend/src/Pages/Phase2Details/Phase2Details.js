@@ -7,7 +7,7 @@ import {
   PhoneOutlined,
   EnvironmentOutlined,
 } from "@ant-design/icons";
-import { Modal, Button, Checkbox, Input, Form, message } from "antd";
+import { Modal, Button, Checkbox, Input, Form, message, Upload } from "antd";
 import profile_image from "../../img/user.png";
 import "../Phase1 Details/Phase1Details.css";
 import { Spin, Alert } from "antd";
@@ -23,6 +23,7 @@ const Phase2Details = () => {
   const [error, setError] = useState(null);
   const [checkedFields, setCheckedFields] = useState([]);
   const [rejectionReason, setRejectionReason] = useState(""); // Added state for rejectionReason
+  const [rejectionFile, setRejectionFile] = useState(null);
 
   useEffect(() => {
     const fetchDocumentDetails = async () => {
@@ -59,41 +60,77 @@ const Phase2Details = () => {
     setIsModalVisible(false);
     setCheckedFields([]);
     setRejectionReason(""); // Reset rejectionReason
+    setRejectionFile(null); // Reset rejectionFile
   };
 
-  const handleConfirm = async () => {
-    try {
-      const payload = {
-        status: checkedFields.length > 0 ? "Rejected" : "Verified",
-        rejectionReason: checkedFields.length > 0 ? rejectionReason : undefined,
-        description:
-          checkedFields.length > 0
-            ? "Please correct the highlighted fields."
-            : undefined,
-        corrections: checkedFields,
-      };
-
-      const response = await axios.put(
-        `${process.env.REACT_APP_BACKEND_URL}/api/document/verify-document/${id}`,
-        payload,
-        { withCredentials: true }
-      );
-
-      message.success(response.data.message);
-      setIsModalVisible(false);
-      setCheckedFields([]);
-      setRejectionReason(""); // Reset rejectionReason
-      // Refresh document details
-      const updatedDocument = await axios.get(
-        `${process.env.REACT_APP_BACKEND_URL}/api/document/document-id/${id}`,
-        { withCredentials: true }
-      );
-      setDocument(updatedDocument.data.document);
-    } catch (error) {
-      console.error("Error updating document:", error);
-      message.error("Failed to update the document. Please try again.");
+  const handleUploadChange = (info) => {
+    if (info.fileList.length > 0) {
+      setRejectionFile(info.fileList[0].originFileObj); // Store the file object
+    } else {
+      setRejectionFile(null); // Reset if no file is selected
     }
   };
+
+
+const handleConfirm = async () => {
+  try {
+    const formData = new FormData();
+
+    // Append rejection details
+    formData.append(
+      "status",
+      checkedFields.length > 0 ? "Rejected" : "Verified"
+    );
+    formData.append(
+      "rejectionReason",
+      checkedFields.length > 0 ? rejectionReason : ""
+    );
+    formData.append(
+      "description",
+      checkedFields.length > 0 ? "Please correct the highlighted fields." : ""
+    );
+
+    // Append each correction field individually to formData
+    checkedFields.forEach((field) => {
+      formData.append("corrections[]", field); // Use "corrections[]" to send it as an array
+    });
+
+    // If there's a rejection file, append it to the form data
+    if (rejectionFile) {
+      formData.append("rejectionFile", rejectionFile);
+    }
+
+    const response = await axios.put(
+      `${process.env.REACT_APP_BACKEND_URL}/api/document/verify-document/${id}`,
+      formData, // Send the formData with file
+      {
+        withCredentials: true,
+        headers: {
+          "Content-Type": "multipart/form-data", // Important for file uploads
+        },
+      }
+    );
+
+    message.success(response.data.message);
+    setIsModalVisible(false);
+    setCheckedFields([]);
+    setRejectionReason(""); // Reset rejectionReason
+    setRejectionFile(null); // Reset rejectionFile if the form is successfully submitted
+
+    // Refresh document details
+    const updatedDocument = await axios.get(
+      `${process.env.REACT_APP_BACKEND_URL}/api/document/document-id/${id}`,
+      { withCredentials: true }
+    );
+    setDocument(updatedDocument.data.document);
+  } catch (error) {
+    console.error("Error updating document:", error);
+    message.error("Failed to update the document. Please try again.");
+  }
+};
+
+
+
 
   const handleCheckboxChange = (field) => {
     setCheckedFields((prev) =>
@@ -296,6 +333,20 @@ const Phase2Details = () => {
               value={checkedFields}
               onChange={(checkedValues) => setCheckedFields(checkedValues)}
             />
+          </Form.Item>
+          <Form.Item label="Attach Rejection File">
+            <Upload
+              showUploadList={false} // Hide file list after upload
+              beforeUpload={() => false} // Disable automatic upload
+              onChange={handleUploadChange}
+            >
+              <Button icon={<UploadOutlined />}>Click to Upload</Button>
+            </Upload>
+            {rejectionFile && (
+              <div>
+                <strong>Uploaded File:</strong> {rejectionFile.name}
+              </div>
+            )}
           </Form.Item>
         </Form>
       </Modal>
