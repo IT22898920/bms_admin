@@ -245,6 +245,10 @@ const DraggableResizableItem = ({
 }) => {
   const { width: containerWidth, height: containerHeight } = containerSize;
 
+  const handleLabelChange = (e) => {
+    updateItem(index, { label: e.target.value }); // Update the label in state
+  };
+
   return (
     <Rnd
       size={{
@@ -278,29 +282,48 @@ const DraggableResizableItem = ({
         cursor: "pointer",
       }}
     >
-      <div>{renderField(item, index, updateItem)}</div>
+      <div>
+        <div>
+          {/* Label input field */}
+          <input
+            type="text"
+            value={item.label}
+            onChange={handleLabelChange}
+            style={{
+              width: "100%",
+              padding: "5px",
+              marginBottom: "10px",
+              border: "1px solid #ccc",
+              borderRadius: "4px",
+            }}
+          />
+        </div>
+        {renderField(item, index, updateItem)}{" "}
+        {/* Render the actual input field */}
+      </div>
     </Rnd>
   );
 };
 
+
 // Render different field types
 const renderField = (field, index, updateItem) => {
-  const label = field.label ? (
-    <label
-      style={{
-        fontSize: "14px",
-        fontWeight: "500",
-        color: "#333",
-        marginBottom: "5px",
-        display: "block",
-      }}
-    >
-      {field.label}
-      {field.required && (
-        <span style={{ color: "#e63946", marginLeft: "2px" }}>*</span>
-      )}
-    </label>
-  ) : null;
+  // const label = field.label ? (
+  //   <label
+  //     style={{
+  //       fontSize: "14px",
+  //       fontWeight: "500",
+  //       color: "#333",
+  //       marginBottom: "5px",
+  //       display: "block",
+  //     }}
+  //   >
+  //     {field.label}
+  //     {field.required && (
+  //       <span style={{ color: "#e63946", marginLeft: "2px" }}>*</span>
+  //     )}
+  //   </label>
+  // ) : null;
   const handleInputChange = (e) => {
     updateItem(index, { value: e.target.value });
   };
@@ -308,7 +331,7 @@ const renderField = (field, index, updateItem) => {
     case "text":
       return (
         <div className="form-group">
-          {label}
+          {/* {label} */}
           <input
             type="text"
             placeholder={`Enter ${field.label || "Text"}`}
@@ -325,7 +348,7 @@ const renderField = (field, index, updateItem) => {
     case "number":
       return (
         <div className="form-group">
-          {label}
+          {/* {label} */}
           <input
             type="number"
             placeholder={`Enter ${field.label}`}
@@ -338,7 +361,7 @@ const renderField = (field, index, updateItem) => {
     case "paragraph":
       return (
         <div className="form-group">
-          {label}
+          {/* {label} */}
           <textarea
             placeholder={`Enter ${field.label}`}
             className="form-control"
@@ -351,7 +374,7 @@ const renderField = (field, index, updateItem) => {
     case "email":
       return (
         <div className="form-group">
-          {label}
+          {/* {label} */}
           <input
             type="email"
             placeholder={`Enter ${field.label}`}
@@ -364,7 +387,7 @@ const renderField = (field, index, updateItem) => {
     case "slider":
       return (
         <div className="form-group">
-          {label}
+          {/* {label} */}
           <input
             type="range"
             className="form-control"
@@ -377,7 +400,7 @@ const renderField = (field, index, updateItem) => {
     case "phone":
       return (
         <div className="form-group">
-          {label}
+          {/* {label} */}
           <input
             type="tel"
             placeholder={`Enter ${field.label}`}
@@ -390,7 +413,7 @@ const renderField = (field, index, updateItem) => {
     case "address":
       return (
         <div className="form-group">
-          {label}
+          {/* {label} */}
           <input
             type="text"
             placeholder={`Enter ${field.label}`}
@@ -403,7 +426,7 @@ const renderField = (field, index, updateItem) => {
     case "date":
       return (
         <div className="form-group">
-          {label}
+          {/* {label} */}
           <input
             type="date"
             className="form-control"
@@ -415,7 +438,7 @@ const renderField = (field, index, updateItem) => {
     case "url":
       return (
         <div className="form-group">
-          {label}
+          {/* {label} */}
           <input
             type="url"
             placeholder={`Enter ${field.label}`}
@@ -428,7 +451,7 @@ const renderField = (field, index, updateItem) => {
     case "password":
       return (
         <div className="form-group">
-          {label}
+          {/* {label} */}
           <input
             type="password"
             placeholder={`Enter ${field.label}`}
@@ -441,7 +464,7 @@ const renderField = (field, index, updateItem) => {
     case "file":
       return (
         <div className="form-group">
-          {label}
+          {/* {label} */}
           <input type="file" className="form-control" />
         </div>
       );
@@ -456,7 +479,7 @@ const renderField = (field, index, updateItem) => {
     case "name":
       return (
         <div className="form-group">
-          {label}
+          {/* {label} */}
           <input
             type="text"
             placeholder={`Enter ${field.label}`}
