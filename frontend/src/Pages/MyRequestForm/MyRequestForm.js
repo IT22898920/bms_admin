@@ -9,9 +9,9 @@ const MyRequestForm = () => {
   const [error, setError] = useState(null);
   const [selectedService, setSelectedService] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const [form] = Form.useForm(); // Ant Design form instance
-  const [renewalPreferences, setRenewalPreferences] = useState(false); // State for renewal preferences
-  const [selectedFile, setSelectedFile] = useState(null);
+  const [form] = Form.useForm();
+  const [renewalPreferences, setRenewalPreferences] = useState(false);
+  const [formData, setFormData] = useState({}); // Manage form data using state
 
   // Fetch client services on component mount
   useEffect(() => {
@@ -21,108 +21,134 @@ const MyRequestForm = () => {
           `${process.env.REACT_APP_BACKEND_URL}/api/users/client-services`,
           { withCredentials: true }
         );
-        setServices(response.data.data); // Populate services state
+        setServices(response.data.data);
         setLoading(false);
       } catch (err) {
         setError("Failed to fetch services. Please try again.");
         setLoading(false);
       }
     };
-
     fetchClientServices();
   }, []);
 
   // View button click handler
-  const handleViewClick = (service) => {
-    console.log("Selected Service:", service); // Debugging: Log the service object
-    setSelectedService(service); // Set selected service details
+const handleViewClick = (service) => {
+  setSelectedService(service);
 
-    form.setFieldsValue(
-      service.fields.reduce((acc, field) => {
-        acc[field.label.toLowerCase()] = field.value || "";
-        return acc;
-      }, {})
-    );
-    setRenewalPreferences(false); // Reset renewal preferences toggle
-    setIsModalVisible(true); // Open modal
-  };
+  // Instead of "acc[field._id] = field.value", use field.label
+  const initialValues = service.fields.reduce((acc, field) => {
+    acc[field.label] = field.value || ""; // Use label as the key
+    return acc;
+  }, {});
+
+  setFormData(initialValues);
+  setRenewalPreferences(false);
+  setIsModalVisible(true);
+};
 
   // Close the modal
   const handleModalClose = () => {
     setIsModalVisible(false);
-    setSelectedService(null); // Clear selected service
-    form.resetFields(); // Reset form
-        setSelectedFile(null);
-
+    setSelectedService(null);
+    setFormData({}); // Clear form data on modal close
   };
 
   // Form submission handler
-  const handleFormSubmit = async () => {
-        const formData = new FormData();
+const handleFormSubmit = async () => {
+  const formDataToSend = new FormData();
 
-    try {
-const values = await form.validateFields();
-      const clientID = selectedService?.ClientID || selectedService?._id;
+  for (const key in formData) {
+    if (formData[key] instanceof File) {
+      console.log(`Appending file: ${key}`);
 
-      if (!clientID) {
-        message.error("Client ID is missing. Please try again.");
-        return;
+      if (key === "Document Upload 1") {
+        formDataToSend.append("file1", formData[key]); // Must match Multer field name
+      } else if (key === "Document Upload 2") {
+        formDataToSend.append("file2", formData[key]); // Must match Multer field name
+      } else {
+        formDataToSend.append("documentAttach", formData[key]); // Default file field
       }
-if (selectedFile) {
-  formData.append("documentAttach", selectedFile);
-}
-console.log("FormData entries:", [...formData.entries()]);
-
-
-      // Map frontend field labels to backend schema field names
-      const fieldMappings = {
-        "single line text": "singleTextLine",
-        number: "number",
-        email: "email",
-        "paragraph text": "paragraphText",
-        "website url": "url",
-
-        "date/time": "date",
-        "document upload": "documentAttach",
-        renewalPreferences: "renewalPreferences",
-      };
-
-      // Add all fields to FormData
-Object.keys(values).forEach((key) => {
-  const mappedKey = fieldMappings[key] || key;
-
-  let value = values[key];
-  if (Array.isArray(value)) {
-    value = value.join(", "); // Convert array to a comma-separated string
+    } else {
+      formDataToSend.append(`formData[${key}]`, formData[key]);
+    }
   }
 
-  formData.append(mappedKey, value);
-});
+  formDataToSend.append("formData[renewalPreferences]", renewalPreferences);
 
-      // Add ClientID explicitly
-      formData.append("ClientID", clientID);
-      formData.append("renewalPreferences", renewalPreferences);
+  try {
+    console.log("Submitting formData:", formDataToSend);
+    await axios.post(
+      `${process.env.REACT_APP_BACKEND_URL}/api/document/create`,
+      formDataToSend,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        withCredentials: true,
+      }
+    );
 
-      console.log("FormData being sent:", [...formData.entries()]);
+    message.success("Document created successfully!");
+    handleModalClose();
+  } catch (err) {
+    console.error("Error submitting form:", err);
+    message.error("Failed to create the document. Please try again.");
+  }
+};
 
-      await axios.post(
-        `${process.env.REACT_APP_BACKEND_URL}/api/document/create`,
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-          withCredentials: true,
-        }
-      );
 
-      message.success("Document created successfully!");
-      handleModalClose();
-    } catch (err) {
-      console.error("Error submitting form:", err);
-      message.error("Failed to create the document. Please try again.");
+
+
+
+
+
+  // Dynamic field rendering based on type
+const renderFieldInput = (field) => {
+  const fieldValue = formData[field.label] || "";
+
+  const handleFieldChange = (e) => {
+    if (field.label === "Document Upload 1") {
+      setFormData({ ...formData, "Document Upload 1": e.target.files[0] });
+    } else if (field.label === "Document Upload 2") {
+      setFormData({ ...formData, "Document Upload 2": e.target.files[0] });
+    } else {
+      setFormData({ ...formData, [field.label]: e.target.value });
     }
   };
+
+  switch (field.type) {
+    case "text":
+      return <Input value={fieldValue} onChange={handleFieldChange} />;
+    case "email":
+      return (
+        <Input type="email" value={fieldValue} onChange={handleFieldChange} />
+      );
+    case "number":
+      return (
+        <Input type="number" value={fieldValue} onChange={handleFieldChange} />
+      );
+    case "date":
+      return (
+        <Input type="date" value={fieldValue} onChange={handleFieldChange} />
+      );
+    case "textarea":
+      return (
+        <Input.TextArea
+          rows={4}
+          value={fieldValue}
+          onChange={handleFieldChange}
+        />
+      );
+    case "file":
+      return <Input type="file" onChange={handleFieldChange} />;
+    case "file1":
+      return <Input type="file" onChange={handleFieldChange} />;
+    default:
+      return <Input value={fieldValue} onChange={handleFieldChange} />;
+  }
+};
+
+
+
+
 
   // Ant Design table columns
   const columns = [
@@ -140,10 +166,7 @@ Object.keys(values).forEach((key) => {
       title: "Actions",
       key: "actions",
       render: (_, record) => (
-        <button
-          onClick={() => handleViewClick(record)} // Pass service to handler
-          className="view-button"
-        >
+        <button onClick={() => handleViewClick(record)} className="view-button">
           View
         </button>
       ),
@@ -184,28 +207,22 @@ Object.keys(values).forEach((key) => {
         footer={null}
       >
         <Form form={form} layout="vertical" onFinish={handleFormSubmit}>
-          {selectedService?.fields.map((field, index) => {
-            // Normalize field.label for backend compatibility (optional)
-            const fieldName = field.label.toLowerCase(); // Convert to lowercase if necessary
+          {selectedService?.fields.map((field) => (
+            <Form.Item
+              key={field._id}
+              name={field.label} // <-- Use label here
+              label={field.label} // For display
+              rules={[
+                {
+                  required: field.required,
+                  message: `${field.label} is required`,
+                },
+              ]}
+            >
+              {renderFieldInput(field)}
+            </Form.Item>
+          ))}
 
-            return (
-              <Form.Item
-                key={index}
-                name={fieldName} // Ensure this matches the backend schema
-                label={field.label}
-                rules={[
-                  {
-                    required: field.required || field.type === "file",
-                    message: `${field.label} is required`,
-                  },
-                ]}
-              >
-                {renderFieldInput(field, setSelectedFile)}
-              </Form.Item>
-            );
-          })}
-
-          {/* Renewal Preferences Toggle */}
           <Form.Item label="Renewal Preferences">
             <div>
               <span style={{ marginRight: 10 }}>Auto yearly Renewal:</span>
@@ -225,34 +242,6 @@ Object.keys(values).forEach((key) => {
       </Modal>
     </div>
   );
-};
-
-// Function to dynamically render form fields based on their type
-const renderFieldInput = (field, setSelectedFile) => {
-  switch (field.type) {
-    case "text":
-      return <Input placeholder={`Enter ${field.label}`} />;
-    case "email":
-      return <Input type="email" placeholder={`Enter ${field.label}`} />;
-    case "number":
-      return <Input type="number" placeholder={`Enter ${field.label}`} />;
-    case "date":
-      return <Input type="date" />;
-    case "file":
-      return (
-        <Input
-          type="file"
-          onChange={(e) => {
-            const file = e.target.files[0];
-            setSelectedFile(file); // Update selected file state
-          }}
-        />
-      );
-    case "textarea":
-      return <Input.TextArea rows={4} placeholder={`Enter ${field.label}`} />;
-    default:
-      return <Input placeholder={`Enter ${field.label}`} />;
-  }
 };
 
 export default MyRequestForm;

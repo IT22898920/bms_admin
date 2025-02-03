@@ -4,58 +4,59 @@ const nodemailer = require("nodemailer");
 const User = require("../models/clientModel");
 const ClientServiceManagement = require("../models/clientServiceManagementModel");
 const Notification = require("../models/notificationModel"); 
+const mongoose = require("mongoose");
 
 // Create a new form
 const createForm = asyncHandler(async (req, res) => {
-  const { servicename, serviceDescription, fields } = req.body;
-
-  // Validate input
-  if (!servicename || !fields || fields.length === 0) {
-    res.status(400);
-    throw new Error("Form title and at least one field are required.");
-  }
-
-  // Check if a form with the same service name already exists
-  const existingForm = await Form.findOne({ servicename });
-  if (existingForm) {
-    res.status(400);
-    throw new Error("A service with the same name already exists.");
-  }
-
   try {
-    // Create the form
-    const form = new Form({
+    const { servicename, serviceDescription, fields } = req.body;
+
+    // Log the received data for debugging
+    console.log("Received Form Data:", {
       servicename,
       serviceDescription,
       fields,
     });
 
-    await form.save();
-
-    // Create a notification
-    if (!req.user || !req.user._id) {
-      throw new Error(
-        "User authentication is required to create a notification."
-      );
+    if (!servicename || !fields || fields.length === 0) {
+      return res
+        .status(400)
+        .send("Form title and at least one field are required.");
     }
 
-    const notification = new Notification({
-      userId: req.user._id, // The logged-in admin's ID
-      message: `A new service "${servicename}" has been added.`,
+    // Remove _id from each field so Mongoose can generate it automatically
+const fieldsWithoutId = fields.map((field) => {
+  const { _id, ...fieldWithoutId } = field; // Remove _id if it exists
+  return fieldWithoutId;
+});
+
+
+    // Check if form already exists
+    const existingForm = await Form.findOne({ servicename });
+    if (existingForm) {
+      return res
+        .status(400)
+        .send("Form with this service name already exists.");
+    }
+
+    const form = new Form({
+      servicename,
+      serviceDescription,
+      fields: fieldsWithoutId,
     });
 
-    await notification.save();
+    await form.save();
 
-    res.status(201).json({
-      message: "Form created successfully, and notification sent.",
-      data: form,
+    return res.status(201).json({
+      message: "Form created successfully!",
+      form,
     });
   } catch (error) {
     console.error("Error creating form:", error);
-    res.status(500);
-    throw new Error("Failed to create form. Please try again.");
+    res.status(500).send("Error creating form. Please try again.");
   }
 });
+
 
 
 // Get all forms
@@ -141,7 +142,7 @@ const updateForm = asyncHandler(async (req, res) => {
     throw new Error("Form not found.");
   }
 
-  // Check if the new service name is already in use by another form
+  // Check if the new service name is already in use by another form (excluding the current form)
   if (servicename && servicename !== form.servicename) {
     const existingForm = await Form.findOne({ servicename });
     if (existingForm) {
@@ -150,16 +151,29 @@ const updateForm = asyncHandler(async (req, res) => {
     }
   }
 
-  // Update the form fields if provided in the request body
+  // Update the form details (servicename, serviceDescription, and fields)
   form.servicename = servicename || form.servicename;
   form.serviceDescription = serviceDescription || form.serviceDescription;
-  form.fields = fields || form.fields;
+
+  // If fields are provided, update the fields array
+  if (fields) {
+    form.fields = fields.map((field) => {
+      // If the field has an existing _id, ensure it's a valid ObjectId
+      if (field._id && typeof field._id === "string") {
+        field._id = new mongoose.Types.ObjectId(field._id); // Convert to ObjectId
+      } else {
+        // If no _id, generate a new ObjectId for the field
+        field._id = new mongoose.Types.ObjectId();
+      }
+      return field;
+    });
+  }
 
   // Save the updated form
   const updatedForm = await form.save();
 
   try {
-    // Create a notification
+    // Create a notification for the update
     if (!req.user || !req.user._id) {
       throw new Error(
         "User authentication is required to create a notification."
@@ -183,6 +197,7 @@ const updateForm = asyncHandler(async (req, res) => {
     data: updatedForm,
   });
 });
+
 
 
 // Get Service Details by ID
@@ -303,72 +318,86 @@ const sendFormWithDetails = asyncHandler(async (req, res) => {
     throw new Error("Email and service name are required.");
   }
 
-  // Fetch the form by service name
-  const form = await Form.findOne({ servicename: serviceName });
-  if (!form) {
-    res.status(404);
-    throw new Error("Service form not found.");
+  try {
+    // Fetch the form by service name
+    const form = await Form.findOne({ servicename: serviceName });
+    if (!form) {
+      res.status(404);
+      throw new Error("Service form not found.");
+    }
+
+    // Fetch the client by email
+    const client = await User.findOne({ email });
+    if (!client) {
+      res.status(404);
+      throw new Error("Client not found.");
+    }
+
+    // Add the form's ID to the client's `services` array (if not already present)
+    if (!client.services.includes(form._id)) {
+      client.services.push(form._id);
+      await client.save();
+    }
+
+    // Fetch the client service entry
+    const clientService = await ClientServiceManagement.findOne({
+      clientemail: email,
+      serviceName,
+    });
+    if (!clientService) {
+      res.status(404);
+      throw new Error("Client service entry not found.");
+    }
+
+    // Update the status to "active"
+    clientService.status = "active";
+    await clientService.save();
+
+    // Create a notification for the client
+    const notification = new Notification({
+      userId: client._id,
+      documentId: form._id,
+      message: `The service form for "${serviceName}" has been sent to your email and your profile.`,
+    });
+    await notification.save();
+
+    // Send the email (logic unchanged)
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: process.env.EMAIL_USERNAME, // Your Gmail email
+        pass: process.env.EMAIL_PASSWORD, // Your Gmail App Password
+      },
+    });
+
+    const mailOptions = {
+      from: process.env.EMAIL_USERNAME,
+      to: email,
+      subject: `Details for Service: ${form.servicename}`,
+      html: `
+        <h3>Service Name: ${form.servicename}</h3>
+        <p><strong>Description:</strong> ${form.serviceDescription}</p>
+      `,
+    };
+
+    await transporter.sendMail(mailOptions);
+
+    res.status(200).json({
+      message: "Service form sent successfully and status updated to active.",
+    });
+  } catch (error) {
+    console.error("Error in sending form with details:", error);
+    res.status(500).json({
+      message: "An error occurred while sending the form. Please try again.",
+      error: error.message,
+    });
   }
-
-  // Fetch the client by email
-  const client = await User.findOne({ email });
-  if (!client) {
-    res.status(404);
-    throw new Error("Client not found.");
-  }
-
-  // Add the form's ID to the client's `services` array (if not already present)
-  if (!client.services.includes(form._id)) {
-    client.services.push(form._id);
-    await client.save();
-  }
-
-  // Fetch the client service entry
-  const clientService = await ClientServiceManagement.findOne({
-    clientemail: email,
-    serviceName,
-  });
-  if (!clientService) {
-    res.status(404);
-    throw new Error("Client service entry not found.");
-  }
-  // Update the status to "active"
-  clientService.status = "active";
-  await clientService.save();
-
-  // Create a notification for the client
-  const notification = new Notification({
-    userId: client._id,
-    documentId: form._id,
-    message: `The service form for "${serviceName}" has been sent to your email and your profile.`,
-  });
-  await notification.save();
-
-  // Send the email (logic unchanged)
-  const transporter = nodemailer.createTransport({
-    service: "Gmail",
-    auth: {
-      user: process.env.EMAIL_USERNAME,
-      pass: process.env.EMAIL_PASSWORD,
-    },
-  });
-
-  const mailOptions = {
-    from: process.env.EMAIL_USERNAME,
-    to: email,
-    subject: `Details for Service: ${form.servicename}`,
-    html: `
-      <h3>Service Name: ${form.servicename}</h3>
-      <p><strong>Description:</strong> ${form.serviceDescription}</p>
-    `,
-  };
-
-  await transporter.sendMail(mailOptions);
-
-  res.status(200).json({
-    message: "Service form sent successfully and status updated to active.",
-  });
 });
+
+
+
+
+
 
 const getClientServices = asyncHandler(async (req, res) => {
   const { email } = req.params;

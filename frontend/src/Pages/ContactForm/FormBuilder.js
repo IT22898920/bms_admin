@@ -51,61 +51,78 @@ const availableFields = [
     label: "Email",
     icon: faEnvelope,
   },
-
+  {
+    id: "5",
+    type: "name",
+    label: "Name",
+    icon: faCheckSquare,
+  },
   {
     id: "6",
+    type: "f_name",
+    label: "First Name",
+    icon: faCheckSquare,
+  },
+  {
+    id: "7",
+    type: "l_name",
+    label: "Last Name",
+    icon: faCheckSquare,
+  },
+  {
+    id: "8",
     type: "slider",
     label: "Number Slider",
     icon: faCaretDown,
   },
 
   {
-    id: "8",
+    id: "9",
     type: "phone",
     label: "Phone",
     icon: faPhone,
   },
   {
-    id: "9",
+    id: "10",
     type: "address",
     label: "Address",
     icon: faMapMarkerAlt,
   },
   {
-    id: "10",
+    id: "11",
     type: "date",
     label: "Date/Time",
     icon: faCalendarAlt,
   },
   {
-    id: "11",
+    id: "12",
     type: "url",
     label: "Website URL",
     icon: faGlobe,
   },
   {
-    id: "12",
+    id: "13",
     type: "password",
     label: "Password",
     icon: faLock,
   },
   {
-    id: "13",
+    id: "14",
     type: "file",
-    label: "Document Upload",
+    label: "Document Upload 1",
     icon: faFileUpload,
   },
   {
-    id: "14",
+    id: "15",
+    type: "file1",
+    label: "Document Upload 2",
+    icon: faFileUpload,
+  },
+  {
+    id: "16",
     type: "divider",
     label: "Section Divider",
     icon: faBars,
-  },
-  {
-    id: "15",
-    type: "name",
-    label: "Name",
-    icon: faCheckSquare,
   },
 ];
 
@@ -308,47 +325,26 @@ const DraggableResizableItem = ({
 
 // Render different field types
 const renderField = (field, index, updateItem) => {
-  // const label = field.label ? (
-  //   <label
-  //     style={{
-  //       fontSize: "14px",
-  //       fontWeight: "500",
-  //       color: "#333",
-  //       marginBottom: "5px",
-  //       display: "block",
-  //     }}
-  //   >
-  //     {field.label}
-  //     {field.required && (
-  //       <span style={{ color: "#e63946", marginLeft: "2px" }}>*</span>
-  //     )}
-  //   </label>
-  // ) : null;
   const handleInputChange = (e) => {
     updateItem(index, { value: e.target.value });
   };
+
   switch (field.type) {
     case "text":
       return (
         <div className="form-group">
-          {/* {label} */}
           <input
             type="text"
             placeholder={`Enter ${field.label || "Text"}`}
             className="form-control"
             value={field.value || ""}
             onChange={handleInputChange}
-            style={{
-              resize: "both", // Allow resizing in both directions
-              overflow: "auto", // Handle overflow during resize
-            }}
           />
         </div>
       );
     case "number":
       return (
         <div className="form-group">
-          {/* {label} */}
           <input
             type="number"
             placeholder={`Enter ${field.label}`}
@@ -361,7 +357,6 @@ const renderField = (field, index, updateItem) => {
     case "paragraph":
       return (
         <div className="form-group">
-          {/* {label} */}
           <textarea
             placeholder={`Enter ${field.label}`}
             className="form-control"
@@ -374,7 +369,6 @@ const renderField = (field, index, updateItem) => {
     case "email":
       return (
         <div className="form-group">
-          {/* {label} */}
           <input
             type="email"
             placeholder={`Enter ${field.label}`}
@@ -387,7 +381,6 @@ const renderField = (field, index, updateItem) => {
     case "slider":
       return (
         <div className="form-group">
-          {/* {label} */}
           <input
             type="range"
             className="form-control"
@@ -396,11 +389,9 @@ const renderField = (field, index, updateItem) => {
           />
         </div>
       );
-
     case "phone":
       return (
         <div className="form-group">
-          {/* {label} */}
           <input
             type="tel"
             placeholder={`Enter ${field.label}`}
@@ -413,7 +404,6 @@ const renderField = (field, index, updateItem) => {
     case "address":
       return (
         <div className="form-group">
-          {/* {label} */}
           <input
             type="text"
             placeholder={`Enter ${field.label}`}
@@ -426,7 +416,6 @@ const renderField = (field, index, updateItem) => {
     case "date":
       return (
         <div className="form-group">
-          {/* {label} */}
           <input
             type="date"
             className="form-control"
@@ -438,7 +427,6 @@ const renderField = (field, index, updateItem) => {
     case "url":
       return (
         <div className="form-group">
-          {/* {label} */}
           <input
             type="url"
             placeholder={`Enter ${field.label}`}
@@ -451,7 +439,6 @@ const renderField = (field, index, updateItem) => {
     case "password":
       return (
         <div className="form-group">
-          {/* {label} */}
           <input
             type="password"
             placeholder={`Enter ${field.label}`}
@@ -462,24 +449,41 @@ const renderField = (field, index, updateItem) => {
         </div>
       );
     case "file":
+    case "file1":
       return (
         <div className="form-group">
-          {/* {label} */}
           <input type="file" className="form-control" />
         </div>
       );
     case "divider":
-      return (
-        <hr
-          className="form-divider"
-          value={field.value || ""}
-          onChange={handleInputChange}
-        />
-      );
+      return <hr className="form-divider" />;
     case "name":
       return (
         <div className="form-group">
-          {/* {label} */}
+          <input
+            type="text"
+            placeholder={`Enter ${field.label}`}
+            className="form-control"
+            value={field.value || ""}
+            onChange={handleInputChange}
+          />
+        </div>
+      );
+    case "f_name":
+      return (
+        <div className="form-group">
+          <input
+            type="text"
+            placeholder={`Enter ${field.label}`}
+            className="form-control"
+            value={field.value || ""}
+            onChange={handleInputChange}
+          />
+        </div>
+      );
+    case "l_name":
+      return (
+        <div className="form-group">
           <input
             type="text"
             placeholder={`Enter ${field.label}`}
@@ -494,6 +498,7 @@ const renderField = (field, index, updateItem) => {
       return <div style={{ color: "red" }}>Unsupported field type</div>;
   }
 };
+
 
 // Main FormBuilder component
 const FormBuilder = () => {
@@ -523,7 +528,10 @@ const handleSave = async () => {
   const formData = {
     servicename,
     serviceDescription,
-    fields: items,
+    fields: items.map((field, index) => ({
+      _id: index, // Assign unique ID based on index or use a UUID if needed
+      ...field,
+    })),
   };
 
   console.log("Form Data:", formData); // Debug log
@@ -532,9 +540,7 @@ const handleSave = async () => {
     const response = await axios.post(
       `${process.env.REACT_APP_BACKEND_URL}/api/forms/create`,
       formData,
-      {
-        withCredentials: true, // Include credentials for secure endpoints
-      }
+      { withCredentials: true }
     );
 
     if (response.status === 201) {
@@ -542,17 +548,21 @@ const handleSave = async () => {
       setItems([]);
       setFormTitle("");
       setFormDescription("");
-          navigate("/admin/service-management");
-
+      navigate("/admin/service-management");
     } else {
       console.log("Unexpected Response:", response); // Debug log
       message.error("Unexpected response from server.");
     }
   } catch (err) {
     console.error("Error creating form:", err); // Debug log
+    if (err.response) {
+      console.error("Error Response:", err.response.data); // Log server error message
+    }
     message.error("Failed to create form. Please try again.");
   }
 };
+
+
 
 useEffect(() => {
   console.log("Items:", items);

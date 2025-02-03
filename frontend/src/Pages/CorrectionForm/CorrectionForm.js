@@ -16,8 +16,8 @@ const CorrectionForm = () => {
           `${process.env.REACT_APP_BACKEND_URL}/api/document/document-id/${id}`,
           { withCredentials: true }
         );
-        setDocument(response.data.document);
-        form.setFieldsValue(response.data.document.formData);
+        setDocument(response.data.document || {});
+        form.setFieldsValue(response.data.document?.formData || {});
       } catch (error) {
         console.error("Error fetching document:", error);
       }
@@ -45,16 +45,20 @@ const CorrectionForm = () => {
     <div>
       <h2>Submit Corrections</h2>
       <Form form={form} layout="vertical" onFinish={handleSubmit}>
-        {document?.corrections?.map((field) => (
-          <Form.Item
-            key={field}
-            name={field}
-            label={field.charAt(0).toUpperCase() + field.slice(1)}
-            rules={[{ required: true, message: `Please correct ${field}` }]}
-          >
-            <Input />
-          </Form.Item>
-        ))}
+        {document?.corrections?.length > 0 ? (
+          document.corrections.map((field) => (
+            <Form.Item
+              key={field}
+              name={field}
+              label={field.charAt(0).toUpperCase() + field.slice(1)}
+              rules={[{ required: true, message: `Please correct ${field}` }]}
+            >
+              <Input />
+            </Form.Item>
+          ))
+        ) : (
+          <p>No corrections required.</p>
+        )}
         <Form.Item>
           <Button type="primary" htmlType="submit">
             Submit

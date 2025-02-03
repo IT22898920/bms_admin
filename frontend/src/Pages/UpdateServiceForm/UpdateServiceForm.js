@@ -50,61 +50,78 @@ const availableFields = [
     label: "Email",
     icon: faEnvelope,
   },
-
+  {
+    id: "5",
+    type: "name",
+    label: "Name",
+    icon: faCheckSquare,
+  },
   {
     id: "6",
+    type: "f_name",
+    label: "First Name",
+    icon: faCheckSquare,
+  },
+  {
+    id: "7",
+    type: "l_name",
+    label: "Last Name",
+    icon: faCheckSquare,
+  },
+  {
+    id: "8",
     type: "slider",
     label: "Number Slider",
     icon: faCaretDown,
   },
 
   {
-    id: "8",
+    id: "9",
     type: "phone",
     label: "Phone",
     icon: faPhone,
   },
   {
-    id: "9",
+    id: "10",
     type: "address",
     label: "Address",
     icon: faMapMarkerAlt,
   },
   {
-    id: "10",
+    id: "11",
     type: "date",
     label: "Date/Time",
     icon: faCalendarAlt,
   },
   {
-    id: "11",
+    id: "12",
     type: "url",
     label: "Website URL",
     icon: faGlobe,
   },
   {
-    id: "12",
+    id: "13",
     type: "password",
     label: "Password",
     icon: faLock,
   },
   {
-    id: "13",
+    id: "14",
     type: "file",
-    label: "Document Upload",
+    label: "Document Upload 1",
     icon: faFileUpload,
   },
   {
-    id: "14",
+    id: "15",
+    type: "file1",
+    label: "Document Upload 2",
+    icon: faFileUpload,
+  },
+  {
+    id: "16",
     type: "divider",
     label: "Section Divider",
     icon: faBars,
-  },
-  {
-    id: "15",
-    type: "name",
-    label: "Name",
-    icon: faCheckSquare,
   },
 ];
 
@@ -461,6 +478,7 @@ const renderField = (field, index, updateItem) => {
         </div>
       );
     case "file":
+    case "file1":
       return (
         <div className="form-group">
           {/* {label} */}
@@ -476,6 +494,32 @@ const renderField = (field, index, updateItem) => {
         />
       );
     case "name":
+      return (
+        <div className="form-group">
+          {/* {label} */}
+          <input
+            type="text"
+            placeholder={`Enter ${field.label}`}
+            className="form-control"
+            value={field.value || ""}
+            onChange={handleInputChange}
+          />
+        </div>
+      );
+    case "f_name":
+      return (
+        <div className="form-group">
+          {/* {label} */}
+          <input
+            type="text"
+            placeholder={`Enter ${field.label}`}
+            className="form-control"
+            value={field.value || ""}
+            onChange={handleInputChange}
+          />
+        </div>
+      );
+    case "l_name":
       return (
         <div className="form-group">
           {/* {label} */}

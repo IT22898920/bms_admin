@@ -4,15 +4,8 @@ const mongoose = require("mongoose");
 const cloudinary = require("cloudinary").v2;
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const Document = require("../models/documentModel");
-const verifyToken = require("../middlewares/authMiddleware");
-const authorizeRoles = require("../middlewares/roleMiddleware");
 const asyncHandler = require("express-async-handler");
-const {
-  protect,
-  adminOnly,
-  allowManagers,
-} = require("../middlewares/authhMiddleware");
-const bcrypt = require("bcryptjs");
+const { protect, adminOnly } = require("../middlewares/authhMiddleware");
 const Notification = require("../models/notificationModel");
 
 const router = express.Router();
@@ -24,112 +17,102 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-// Configure Multer to use Cloudinary
+// Configure Multer to use Cloudinary for file upload
 const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
-    folder: "complaints",
-    allowed_formats: ["jpg", "jpeg", "png", "pdf", "doc", "docx"],
+    folder: "complaints", // Specify the Cloudinary folder
+    allowed_formats: ["jpg", "jpeg", "png", "pdf", "doc", "docx"], // Allowed formats
     resource_type: "auto", // Enables handling of non-image files
   },
 });
 
 const upload = multer({
   storage,
-  limits: {
-    fileSize: 5 * 1024 * 1024, // Max file size 5MB
-  },
+  limits: { fileSize: 5 * 1024 * 1024 }, // Max file size 5MB
 });
-
-
-
 
 router.post(
   "/create",
-  protect, // Middleware to verify user token
-  
-  upload.single("documentAttach"), // Middleware for file upload
+  protect,
+  upload.fields([
+    { name: "documentAttach", maxCount: 1 }, // Default document
+    { name: "file1", maxCount: 1 }, // Document Upload 1
+    { name: "file2", maxCount: 1 }, // Document Upload 2
+  ]),
   asyncHandler(async (req, res) => {
     try {
-      // Extract data from the request body
-      const {
-        singleTextLine,
-        number,
-        email,
-        paragraphText,
-        name,
-        phone,
-        address,
-        date,
-        url,
-        password, // Password can be included in the request as an empty string
-        renewalPreferences, // Added renewalPreferences
-      } = req.body;
+      console.log("Received Files:", req.files);
+      console.log("Received FormData:", req.body);
 
-      // Automatically set ClientID from the logged-in user
-      const clientID = req.user._id;
+      const { formData } = req.body;
+      const { renewalPreferences } = formData;
 
-      // Initialize hashedPassword variable
-      let hashedPassword;
+      // Convert renewalPreferences to Boolean
+      const dynamicFormData = {
+        ...formData,
+        renewalPreferences:
+          renewalPreferences === "true" || renewalPreferences === true,
+      };
 
-      // Hash the password only if it is provided and not empty
-      if (password && password.trim() !== "") {
-        hashedPassword = await bcrypt.hash(password, 10);
+      // Upload files to Cloudinary
+      if (req.files["documentAttach"]) {
+        console.log("Uploading documentAttach...");
+        const docUpload = await cloudinary.uploader.upload(
+          req.files["documentAttach"][0].path,
+          {
+            folder: "complaints",
+          }
+        );
+        dynamicFormData.documentAttach = docUpload.secure_url;
       }
 
-      // Construct the formData object dynamically
-      const formData = {
-        singleTextLine,
-        number,
-        email,
-        paragraphText,
-        name,
-        phone,
-        address,
-        date,
-        url,
-        renewalPreferences:
-          renewalPreferences === "true" || renewalPreferences === true, // Cast to boolean
-        password: password === "" ? "" : hashedPassword || undefined, // Store hashed password if provided
-        documentAttach: req.file ? req.file.path : undefined, // Include file path if a file is uploaded
-      };
+      if (req.files["file1"]) {
+        console.log("Uploading file1...");
+        const file1Upload = await cloudinary.uploader.upload(
+          req.files["file1"][0].path,
+          {
+            folder: "complaints",
+          }
+        );
+        dynamicFormData["Document Upload 1"] = file1Upload.secure_url;
+      }
 
-      // Remove undefined fields from formData (optional)
-      Object.keys(formData).forEach(
-        (key) => formData[key] === undefined && delete formData[key]
-      );
+      if (req.files["file2"]) {
+        console.log("Uploading file2...");
+        const file2Upload = await cloudinary.uploader.upload(
+          req.files["file2"][0].path,
+          {
+            folder: "complaints",
+          }
+        );
+        dynamicFormData["Document Upload 2"] = file2Upload.secure_url;
+      }
 
-      // Construct the full document data
-      const documentData = {
-        clientID,
-        formData,
-        status: "Pending", // Default status
-        missingFields: [], // Empty array for missing fields; Admin will populate this later
-      };
+      console.log("Final Form Data:", dynamicFormData);
 
-      // Create and save the document
-      const document = new Document(documentData);
+      const document = new Document({
+        clientID: req.user._id,
+        formData: dynamicFormData,
+        status: "Pending",
+      });
+
       const savedDocument = await document.save();
 
-      // Respond with success
       res.status(201).json({
         success: true,
         message: "Document created successfully",
         document: savedDocument,
       });
     } catch (error) {
-      // Log the error and respond with failure
       console.error("Error creating document:", error);
       res.status(500).json({
         success: false,
         message: "An error occurred while creating the document",
-        error: error.message,
       });
     }
   })
 );
-
-
 
 
 
@@ -198,8 +181,6 @@ router.get(
     }
   })
 );
-
-
 
 /**
  * Move document to the next timeline stage
@@ -277,9 +258,6 @@ router.put(
   })
 );
 
-
-
-
 // 4) PUT /next-stage/:id => move doc from X -> X+1, if doc.timelineStatus === user.role
 router.put(
   "/next-stage/:id",
@@ -353,8 +331,6 @@ router.put(
   })
 );
 
-
-
 // Delete a document
 router.delete(
   "/delete-document/:id",
@@ -403,12 +379,6 @@ router.delete(
   })
 );
 
-
-
-
-
-
-
 // Get a document by ID
 router.get(
   "/document-id/:id",
@@ -440,7 +410,6 @@ router.get(
     }
   })
 );
-
 
 router.get(
   "/renewal-preferences-true",
@@ -508,11 +477,6 @@ router.get(
   })
 );
 
-
-
-
-
-
 const sendNotificationToClient = async (
   userId,
   documentId,
@@ -539,9 +503,6 @@ const sendNotificationToClient = async (
     console.error("Error sending notification:", error.message);
   }
 };
-
-
-
 
 // Verify or Reject a Document
 // Handle the verification or rejection of a document
@@ -576,13 +537,11 @@ router.put(
         document.status = "Verified";
         document.isVerified = true;
         await document.save();
-        return res
-          .status(200)
-          .json({
-            success: true,
-            message: "Document verified successfully.",
-            document,
-          });
+        return res.status(200).json({
+          success: true,
+          message: "Document verified successfully.",
+          document,
+        });
       }
 
       if (status === "Rejected") {
@@ -630,20 +589,13 @@ router.put(
       });
     } catch (error) {
       console.error("Error verifying/rejecting document:", error);
-      return res
-        .status(500)
-        .json({
-          success: false,
-          message: "An error occurred while processing the document.",
-        });
+      return res.status(500).json({
+        success: false,
+        message: "An error occurred while processing the document.",
+      });
     }
   }
 );
-
-
-
-
-
 
 router.put(
   "/submit-corrections/:id",
@@ -654,9 +606,10 @@ router.put(
       const { formData } = req.body;
 
       if (!mongoose.Types.ObjectId.isValid(id)) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Invalid document ID" });
+        return res.status(400).json({
+          success: false,
+          message: "Invalid document ID",
+        });
       }
 
       const document = await Document.findById(id);
@@ -667,14 +620,20 @@ router.put(
           .json({ success: false, message: "Rejected document not found" });
       }
 
-      Object.assign(document.formData, formData);
+      if (formData && typeof formData === "object") {
+        Object.entries(formData).forEach(([key, value]) => {
+          document.formData.set(key, value);
+        });
+        document.markModified("formData");
+      }
+
       document.status = "Corrected";
       document.adminRemarks = {};
       document.corrections = [];
 
       await document.save();
 
-      res.status(200).json({
+      return res.status(200).json({
         success: true,
         message: "Corrections submitted successfully",
         document,
@@ -684,6 +643,7 @@ router.put(
     }
   })
 );
+
 
 // Get all documents for a specific client
 router.get(
@@ -724,8 +684,6 @@ router.get(
     }
   })
 );
-
-
 
 router.get(
   "/user-profile-timeline",
@@ -775,10 +733,5 @@ router.get(
     }
   })
 );
-
-
-
-
-
 
 module.exports = router;
