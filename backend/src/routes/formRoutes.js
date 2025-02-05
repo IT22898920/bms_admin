@@ -35,6 +35,7 @@ router.get("/service-details/:id", protect, adminOnly, getServiceDetails);
 // Send form to client's email
 // router.post("/send-form", protect, adminOnly, sendFormToClient);
 router.post("/send-form-with-details", protect, adminOnly, sendFormWithDetails);
+router.get("/:id", protect, adminOnly, getFormById);
 
 // Route to get client services by email
 router.get("/services/:email", protect, adminOnly, getClientServices);
@@ -44,7 +45,6 @@ router.get("/services/:email", protect, adminOnly, getClientServices);
 router.post("/preview", protect, adminOnly, getFormPreview);
 
 // Get form by ID
-router.get("/:id", protect, adminOnly, getFormById);
 
 // Delete a form
 router.delete("/:id", protect, adminOnly, deleteForm);

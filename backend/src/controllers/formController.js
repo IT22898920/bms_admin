@@ -314,23 +314,22 @@ const sendFormWithDetails = asyncHandler(async (req, res) => {
 
   // Validate input
   if (!email || !serviceName) {
-    res.status(400);
-    throw new Error("Email and service name are required.");
+    return res
+      .status(400)
+      .json({ message: "Email and service name are required." });
   }
 
   try {
     // Fetch the form by service name
     const form = await Form.findOne({ servicename: serviceName });
     if (!form) {
-      res.status(404);
-      throw new Error("Service form not found.");
+      return res.status(404).json({ message: "Service form not found." });
     }
 
     // Fetch the client by email
     const client = await User.findOne({ email });
     if (!client) {
-      res.status(404);
-      throw new Error("Client not found.");
+      return res.status(404).json({ message: "Client not found." });
     }
 
     // Add the form's ID to the client's `services` array (if not already present)
@@ -345,8 +344,9 @@ const sendFormWithDetails = asyncHandler(async (req, res) => {
       serviceName,
     });
     if (!clientService) {
-      res.status(404);
-      throw new Error("Client service entry not found.");
+      return res
+        .status(404)
+        .json({ message: "Client service entry not found." });
     }
 
     // Update the status to "active"
@@ -361,38 +361,51 @@ const sendFormWithDetails = asyncHandler(async (req, res) => {
     });
     await notification.save();
 
-    // Send the email (logic unchanged)
+    // Create mailOptions
+    const mailOptions = {
+      from: process.env.EMAIL_USERNAME, // Your email address
+      to: email, // Client's email address
+      subject: `Details for Service: ${form.servicename}`, // Subject of the email
+      html: `
+        <h3>Service Name: ${form.servicename}</h3>
+        <p><strong>Description:</strong> ${form.serviceDescription}</p>
+      `, // Body of the email
+    };
+
+    // Set up the email transport
     const transporter = nodemailer.createTransport({
-      service: "gmail",
+      host: "smtp.gmail.com", // Use the correct SMTP server for your email provider
+      port: 587,
+      secure: false, // Use TLS
       auth: {
-        user: process.env.EMAIL_USERNAME, // Your Gmail email
+        user: process.env.EMAIL_USERNAME, // Your email address
         pass: process.env.EMAIL_PASSWORD, // Your Gmail App Password
       },
     });
 
-    const mailOptions = {
-      from: process.env.EMAIL_USERNAME,
-      to: email,
-      subject: `Details for Service: ${form.servicename}`,
-      html: `
-        <h3>Service Name: ${form.servicename}</h3>
-        <p><strong>Description:</strong> ${form.serviceDescription}</p>
-      `,
-    };
-
-    await transporter.sendMail(mailOptions);
-
-    res.status(200).json({
-      message: "Service form sent successfully and status updated to active.",
+    // Send the email
+    transporter.sendMail(mailOptions, (error, info) => {
+      if (error) {
+        console.log("Error sending email:", error);
+        return res.status(500).json({ message: "Failed to send email." });
+      } else {
+        console.log("Email sent:", info.response);
+        return res.status(200).json({
+          message:
+            "Service form sent successfully and status updated to active.",
+        });
+      }
     });
   } catch (error) {
     console.error("Error in sending form with details:", error);
-    res.status(500).json({
+    return res.status(500).json({
       message: "An error occurred while sending the form. Please try again.",
       error: error.message,
     });
   }
 });
+
+
 
 
 
