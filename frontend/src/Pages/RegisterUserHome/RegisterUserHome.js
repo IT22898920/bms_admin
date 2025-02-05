@@ -23,10 +23,10 @@ import {
 } from "antd";
 import { UploadOutlined, BellOutlined } from "@ant-design/icons";
 // Video Import
-import Video from "../../assets/video.mp4"; // Add the video path
+import Video from "../../assets/video.mp4";
+import Video2 from "../../assets/Video2.mp4"; // Add the video path
 import "./RegisterUserHome.css";
 import backgroundVideo from "../../assets/backgroundVideo.mp4";
-
 
 const { Option } = Select;
 
@@ -194,15 +194,34 @@ const RegisterUserHome = () => {
             From visa processing to tax consultations, we handle the
             complexities so you can focus on growth.
           </p>
-          <button className="btn-primary" onClick={showModal}>
-            Explore Services
-          </button>
+          <div class="button-btn-container">
+            <button
+              class="btn-btn-button"
+              onClick={showModal}
+              style={{
+                width: "13rem",
+                height: "4rem",
+              }}
+            >
+              <h1
+                className="h1-tag"
+                style={{
+                  fontSize: "20px", // Correct camelCase for font-size
+                  color: "rgb(255, 255, 255)",
+                  marginTop: "-4px", // Correct camelCase for margin-top
+                  marginLeft: "-2px", // Correct camelCase for margin-left
+                }}
+              >
+                Explore
+              </h1>
+            </button>
+          </div>
         </div>
         <div className="hero-images">
           <div className="video-container">
             {/* Autoplay and Muted Attributes Added */}
             <video width="100%" height="auto" autoPlay muted loop>
-              <source src={Video} type="video/mp4" />
+              <source src={Video2} type="video/mp4" />
               Your browser does not support the video tag.
             </video>
           </div>
@@ -288,83 +307,307 @@ const RegisterUserHome = () => {
             client-centric approach, we ensure seamless solutions tailored to
             your needs.
           </p>
-          <button className="btn-primary">Contact Us</button>
         </div>
       </section>
 
       {/* Our Services Section */}
-      <section className="services">
-        <h2>Our Services</h2>
-        <div className="service-cards">
-          <div className="service-card">
-            <div className="service-image">
-              <img src={VisaImage} alt="Visa Processing" />
-              <div className="play-icon">▶</div>
-            </div>
-            <h3>Visa Processing</h3>
-            <p>
-              We simplify visa applications for businesses and individuals,
-              ensuring compliance and timely approvals.
-            </p>
-          </div>
-          <div className="service-card">
-            <div className="service-image">
-              <img src={TaxImage} alt="Tax Consultation" />
-              <div className="play-icon">▶</div>
-            </div>
-            <h3>Tax Consultation</h3>
-            <p>
-              Navigate tax regulations with ease. We offer comprehensive tax
-              advice and filing services to keep you compliant.
-            </p>
-          </div>
-          <div className="service-card">
-            <div className="service-image">
-              <img src={LicensingImage} alt="Business Licensing" />
-              <div className="play-icon">▶</div>
-            </div>
-            <h3>Business Licensing</h3>
-            <p>
-              Whether you're starting a new business or renewing an existing
-              license, our team is here to help.
-            </p>
-          </div>
-          <div className="service-card">
-            <div className="service-image">
-              <img src={PayrollImage} alt="Payroll Services" />
-              <div className="play-icon">▶</div>
-            </div>
-            <h3>Payroll Services</h3>
-            <p>
-              Outsource your payroll for accuracy and compliance with regulatory
-              requirements.
-            </p>
+      <section className="our-services">
+        <h2 className="ourservice">Our Services</h2>
+        <div class="container">
+          <div class="card__container">
+            <article className="card__article">
+              <div className="card__video-wrapper">
+                <video className="card__video" autoPlay muted loop>
+                  <source src={Video} type="video/mp4" />
+                  Your browser does not support the video tag.
+                </video>
+              </div>
+
+              <div className="card__data">
+                <h2
+                  className="card__title"
+                  style={{
+                    fontWeight: "bold",
+                  }}
+                >
+                  Starry Night
+                </h2>
+                <div class="button-btn-container">
+                  <button class="btn-btn-button" onClick={showModal}>
+                    <h1
+                      className="h1-tag"
+                      style={{
+                        fontSize: "11px",
+                        color: "#fff",
+                        marginTop: "-5px",
+                        marginLeft: "-9px",
+                      }}
+                    >
+                      Explore
+                    </h1>
+                  </button>
+                </div>
+              </div>
+            </article>
+            <article className="card__article">
+              <div className="card__video-wrapper">
+                <video className="card__video" autoPlay muted loop>
+                  <source src={Video} type="video/mp4" />
+                  Your browser does not support the video tag.
+                </video>
+              </div>
+
+              <div className="card__data">
+                <h2
+                  className="card__title"
+                  style={{
+                    fontWeight: "bold",
+                  }}
+                >
+                  Starry Night
+                </h2>
+
+                <div class="button-btn-container">
+                  <button class="btn-btn-button" onClick={showModal}>
+                    <h1
+                      className="h1-tag"
+                      style={{
+                        fontSize: "11px",
+                        color: "#fff",
+                        marginTop: "-5px",
+                        marginLeft: "-9px",
+                      }}
+                    >
+                      Explore
+                    </h1>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <article className="card__article">
+              <div className="card__video-wrapper">
+                <video className="card__video" autoPlay muted loop>
+                  <source src={Video} type="video/mp4" />
+                  Your browser does not support the video tag.
+                </video>
+              </div>
+
+              <div className="card__data">
+                <h2
+                  className="card__title"
+                  style={{
+                    fontWeight: "bold",
+                  }}
+                >
+                  Starry Night
+                </h2>
+                <div class="button-btn-container">
+                  <button class="btn-btn-button" onClick={showModal}>
+                    <h1
+                      className="h1-tag"
+                      style={{
+                        fontSize: "11px",
+                        color: "#fff",
+                        marginTop: "-5px",
+                        marginLeft: "-9px",
+                      }}
+                    >
+                      Explore
+                    </h1>
+                  </button>
+                </div>
+              </div>
+            </article>
+            <article className="card__article">
+              <div className="card__video-wrapper">
+                <video className="card__video" autoPlay muted loop>
+                  <source src={Video} type="video/mp4" />
+                  Your browser does not support the video tag.
+                </video>
+              </div>
+
+              <div className="card__data">
+                <h2
+                  className="card__title"
+                  style={{
+                    fontWeight: "bold",
+                  }}
+                >
+                  Starry Night
+                </h2>
+                <div class="button-btn-container">
+                  <button class="btn-btn-button" onClick={showModal}>
+                    <h1
+                      className="h1-tag"
+                      style={{
+                        fontSize: "11px",
+                        color: "#fff",
+                        marginTop: "-5px",
+                        marginLeft: "-9px",
+                      }}
+                    >
+                      Explore
+                    </h1>
+                  </button>
+                </div>
+              </div>
+            </article>
+            <article className="card__article">
+              <div className="card__video-wrapper">
+                <video className="card__video" autoPlay muted loop>
+                  <source src={Video} type="video/mp4" />
+                  Your browser does not support the video tag.
+                </video>
+              </div>
+
+              <div className="card__data">
+                <h2
+                  className="card__title"
+                  style={{
+                    fontWeight: "bold",
+                  }}
+                >
+                  Starry Night
+                </h2>
+                <div class="button-btn-container">
+                  <button class="btn-btn-button" onClick={showModal}>
+                    <h1
+                      className="h1-tag"
+                      style={{
+                        fontSize: "11px",
+                        color: "#fff",
+                        marginTop: "-5px",
+                        marginLeft: "-9px",
+                      }}
+                    >
+                      Explore
+                    </h1>
+                  </button>
+                </div>
+              </div>
+            </article>
           </div>
         </div>
       </section>
 
       {/* How It Works Section */}
-      <section className="how-it-works">
-        <h2>How It Works</h2>
-        <div className="steps-container">
-          <div className="step-card">
-            <h3>01</h3>
-            <h4>Explore Our Services</h4>
-            <p>
-              Browse through our range of services to find the right solution
-              for your business.
-            </p>
-          </div>
-          <div className="step-card">
-            <h3>02</h3>
-            <h4>Submit Your Inquiry</h4>
-            <p>Use our inquiry form to share your requirements with us.</p>
-          </div>
-          <div className="step-card">
-            <h3>03</h3>
-            <h4>Get Personalized Support</h4>
-            <p>Our experts will guide you through the process step-by-step.</p>
-          </div>
+      <section
+        className="how-it-works"
+        style={{
+          textAlign: "center",
+          padding: "3rem 1rem",
+          fontFamily: "'Poppins', sans-serif",
+        }}
+      >
+        <h2
+          style={{
+            fontSize: "2.5rem",
+            color: "#0d47a1",
+            marginBottom: "2rem",
+            fontWeight: "600",
+          }}
+        >
+          How It Works
+        </h2>
+        <div
+          className="steps-container"
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            gap: "2rem",
+            flexWrap: "wrap",
+          }}
+        >
+          {[
+            {
+              step: "01",
+              title: "Explore Our Services",
+              description:
+                "Browse through our range of services to find the right solution for your business.",
+            },
+            {
+              step: "02",
+              title: "Submit Your Inquiry",
+              description:
+                "Use our inquiry form to share your requirements with us and get started quickly.",
+            },
+            {
+              step: "03",
+              title: "Get Personalized Support",
+              description:
+                "Our experts will guide you step-by-step to achieve your desired results.",
+            },
+          ].map((item, index) => (
+            <div
+              key={index}
+              className="step-card"
+              style={{
+                flex: "1 1 calc(30% - 1rem)",
+                maxWidth: "350px",
+                backgroundColor: "#ffffff",
+                padding: "2rem",
+                borderRadius: "15px",
+                boxShadow: "0 8px 15px rgba(0, 0, 0, 0.15)",
+                transition: "transform 0.4s ease, box-shadow 0.4s ease",
+                overflow: "hidden",
+                position: "relative",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = "translateY(-10px)";
+                e.currentTarget.style.boxShadow =
+                  "0 12px 20px rgba(0, 0, 0, 0.25)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.boxShadow =
+                  "0 8px 15px rgba(0, 0, 0, 0.15)";
+              }}
+            >
+              <div
+                style={{
+                  position: "absolute",
+                  top: "-2rem",
+                  right: "-2rem",
+                  backgroundColor: "#0d47a1",
+                  color: "#ffffff",
+                  width: "80px",
+                  height: "80px",
+                  borderRadius: "50%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "2rem",
+                  fontWeight: "700",
+                  boxShadow: "0 4px 10px rgba(0, 0, 0, 0.2)",
+                }}
+              >
+                {item.step}
+              </div>
+              <h4
+                style={{
+                  fontSize: "1.5rem",
+                  color: "#0d47a1",
+                  marginBottom: "1rem",
+                  fontWeight: "600",
+                }}
+              >
+                {item.title}
+              </h4>
+              <p style={{ color: "#555", lineHeight: "1.8", fontSize: "1rem" }}>
+                {item.description}
+              </p>
+              <div
+                style={{
+                  height: "4px",
+                  width: "60px",
+                  backgroundColor: "#90caf9",
+                  marginTop: "1.5rem",
+                  borderRadius: "2px",
+                }}
+              ></div>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -377,8 +620,28 @@ const RegisterUserHome = () => {
             Your browser does not support the video tag.
           </video>
           <div className="footer-content">
-            <h3>Have Questions? Let’s Connect!</h3>
-            <button className="btn-primary">Contact Us</button>
+            <h3 style={{ color: "white" }}>Have Questions? Let’s Connect!</h3>
+            <div class="button-btn-container">
+              <button
+                class="btn-btn-button"
+                style={{
+                  width: "13rem",
+                  height: "4rem",
+                }}
+              >
+                <h1
+                  className="h1-tag"
+                  style={{
+                    fontSize: "20px", // Correct camelCase for font-size
+                    color: "rgb(255, 255, 255)",
+                    marginTop: "-4px", // Correct camelCase for margin-top
+                    marginLeft: "-2px", // Correct camelCase for margin-left
+                  }}
+                >
+                  Contact
+                </h1>
+              </button>
+            </div>
           </div>
         </div>
 

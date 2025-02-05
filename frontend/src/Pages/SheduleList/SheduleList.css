@@ -141,3 +141,16 @@
   font-size: 14px;
   color: #999;
 }
+/* .meeting-type-filter {
+  margin-bottom: 20px;
+  font-size: 16px;
+} */
+
+/* Add this to your SheduleList.css or a separate CSS file */
+.ant-select-dropdown {
+  max-height: 300px; /* Adjust height as per your requirement */
+  overflow-y: auto;  /* Enable vertical scrolling */
+  scroll-behavior: smooth;  /* Enable smooth scrolling */
+}
+
+

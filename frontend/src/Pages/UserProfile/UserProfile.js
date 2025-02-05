@@ -21,6 +21,7 @@ import {
   Upload,
   DatePicker,
   TimePicker,
+  Radio,
 } from "antd";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -385,7 +386,6 @@ const UserProfile = () => {
         )}
       </Modal>
 
-
       {/* MAIN CONTENT */}
       <div className="details-container">
         {/* Left Section */}
@@ -443,6 +443,7 @@ const UserProfile = () => {
             >
               <Input placeholder="First Name" />
             </Form.Item>
+
             <Form.Item
               name="lastName"
               label="Last Name"
@@ -452,6 +453,7 @@ const UserProfile = () => {
             >
               <Input placeholder="Last Name" />
             </Form.Item>
+
             <Form.Item
               name="contactNumber"
               label="Contact Number"
@@ -461,6 +463,7 @@ const UserProfile = () => {
             >
               <Input placeholder="Contact Number" />
             </Form.Item>
+
             <Form.Item
               name="preferredDate"
               label="Preferred Date"
@@ -468,6 +471,7 @@ const UserProfile = () => {
             >
               <DatePicker style={{ width: "100%" }} />
             </Form.Item>
+
             <Form.Item
               name="preferredTime"
               label="Preferred Time"
@@ -479,6 +483,7 @@ const UserProfile = () => {
                 style={{ width: "100%" }}
               />
             </Form.Item>
+
             <Form.Item
               name="description"
               label="Purpose of the Meeting"
@@ -491,6 +496,21 @@ const UserProfile = () => {
                 placeholder="Briefly describe the reason for the meeting"
               />
             </Form.Item>
+
+            {/* New Form.Item for Meeting Type (Radio Buttons) */}
+            <Form.Item
+              name="meetingType"
+              label="Meeting Type"
+              rules={[
+                { required: true, message: "Please select a meeting type" },
+              ]}
+            >
+              <Radio.Group>
+                <Radio value="Google Meet">Google Meet</Radio>
+                <Radio value="Over the Phone">Over the Phone</Radio>
+              </Radio.Group>
+            </Form.Item>
+
             <Form.Item>
               <Button type="primary" htmlType="submit" block>
                 Confirm Meeting

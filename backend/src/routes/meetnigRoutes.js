@@ -7,7 +7,7 @@ const {
   adminOnly,
   allowManagers,
 } = require("../middlewares/authhMiddleware");
-const Notification = require("../models/notificationModel"); 
+const Notification = require("../models/notificationModel");
 
 const router = express.Router();
 
@@ -23,6 +23,7 @@ router.post(
       preferredDate,
       preferredTime,
       description,
+      meetingType, // The new field to handle meeting type
     } = req.body;
 
     const userEmail = req.user.email; // The logged-in user's email
@@ -35,10 +36,11 @@ router.post(
       !contactNumber ||
       !preferredDate ||
       !preferredTime ||
-      !description
+      !description ||
+      !meetingType // Ensure meetingType is provided
     ) {
       res.status(400);
-      throw new Error("All fields are required");
+      throw new Error("All fields are required, including meeting type.");
     }
 
     // Check for conflicting time slots
@@ -62,6 +64,7 @@ router.post(
       preferredDate,
       preferredTime,
       description,
+      meetingType, // Save the meeting type to the database
     });
 
     if (!meeting) {
@@ -74,7 +77,7 @@ router.post(
     try {
       clientNotification = await Notification.create({
         userId, // The logged-in user's ID
-        message: `Your meeting is scheduled for ${preferredDate} at ${preferredTime}.`,
+        message: `Your meeting is scheduled for ${preferredDate} at ${preferredTime}. Type: ${meetingType}.`,
       });
     } catch (err) {
       console.error("Failed to create client notification:", err);
@@ -87,7 +90,7 @@ router.post(
       if (adminUser) {
         await Notification.create({
           userId: adminUser._id, // The admin's userId
-          message: `A new schedule was created by ${userEmail} for ${preferredDate} at ${preferredTime}.`,
+          message: `A new schedule was created by ${userEmail} for ${preferredDate} at ${preferredTime}. Type: ${meetingType}.`,
         });
       }
     } catch (err) {
@@ -128,10 +131,5 @@ router.get(
     }
   })
 );
-
-
-
-  
-
 
 module.exports = router;

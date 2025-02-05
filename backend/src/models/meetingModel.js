@@ -34,6 +34,11 @@ const meetingSchema = new mongoose.Schema({
     required: true,
     trim: true,
   },
+  meetingType: {
+    type: String,
+    enum: ["Google Meet", "Over the Phone"], // Only allows these two options
+    required: true, // Making it mandatory
+  },
 });
 
 module.exports = mongoose.model("Meeting", meetingSchema);
