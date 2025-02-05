@@ -57,26 +57,20 @@ const handleViewClick = (service) => {
 const handleFormSubmit = async () => {
   const formDataToSend = new FormData();
 
-  for (const key in formData) {
-    if (formData[key] instanceof File) {
-      console.log(`Appending file: ${key}`);
-
-      if (key === "Document Upload 1") {
-        formDataToSend.append("file1", formData[key]); // Must match Multer field name
-      } else if (key === "Document Upload 2") {
-        formDataToSend.append("file2", formData[key]); // Must match Multer field name
-      } else {
-        formDataToSend.append("documentAttach", formData[key]); // Default file field
-      }
-    } else {
-      formDataToSend.append(`formData[${key}]`, formData[key]);
-    }
+  // For each field in your local state `formData`
+for (const key in formData) {
+  if (formData[key] instanceof File) {
+    formDataToSend.append(key, formData[key]);
+  } else {
+    formDataToSend.append(`formData[${key}]`, formData[key]);
   }
+}
 
+
+  // Also append renewalPreferences
   formDataToSend.append("formData[renewalPreferences]", renewalPreferences);
 
   try {
-    console.log("Submitting formData:", formDataToSend);
     await axios.post(
       `${process.env.REACT_APP_BACKEND_URL}/api/document/create`,
       formDataToSend,
@@ -85,7 +79,6 @@ const handleFormSubmit = async () => {
         withCredentials: true,
       }
     );
-
     message.success("Document created successfully!");
     handleModalClose();
   } catch (err) {
@@ -100,17 +93,24 @@ const handleFormSubmit = async () => {
 
 
 
+
   // Dynamic field rendering based on type
 const renderFieldInput = (field) => {
   const fieldValue = formData[field.label] || "";
 
   const handleFieldChange = (e) => {
-    if (field.label === "Document Upload 1") {
-      setFormData({ ...formData, "Document Upload 1": e.target.files[0] });
-    } else if (field.label === "Document Upload 2") {
-      setFormData({ ...formData, "Document Upload 2": e.target.files[0] });
+    if (field.type === "file") {
+      // For ANY file label, store the actual File object
+      setFormData({
+        ...formData,
+        [field.label]: e.target.files?.[0],
+      });
     } else {
-      setFormData({ ...formData, [field.label]: e.target.value });
+      // Otherwise store text value
+      setFormData({
+        ...formData,
+        [field.label]: e.target.value,
+      });
     }
   };
 
@@ -139,6 +139,7 @@ const renderFieldInput = (field) => {
       );
     case "file":
       return <Input type="file" onChange={handleFieldChange} />;
+
     case "file1":
       return <Input type="file" onChange={handleFieldChange} />;
     default:

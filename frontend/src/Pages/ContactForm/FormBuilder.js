@@ -109,15 +109,15 @@ const availableFields = [
   {
     id: "14",
     type: "file",
-    label: "Document Upload 1",
+    label: "Document Upload",
     icon: faFileUpload,
   },
-  {
-    id: "15",
-    type: "file1",
-    label: "Document Upload 2",
-    icon: faFileUpload,
-  },
+  // {
+  //   id: "15",
+  //   type: "file1",
+  //   label: "Document Upload 2",
+  //   icon: faFileUpload,
+  // },
   {
     id: "16",
     type: "divider",

@@ -29,75 +29,51 @@ const storage = new CloudinaryStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // Max file size 5MB
+  limits: { fileSize: 20 * 1024 * 1024 },
 });
 
 router.post(
   "/create",
   protect,
-  upload.fields([
-    { name: "documentAttach", maxCount: 1 }, // Default document
-    { name: "file1", maxCount: 1 }, // Document Upload 1
-    { name: "file2", maxCount: 1 }, // Document Upload 2
-  ]),
+  upload.any(), // <--- Accept any file fields
   asyncHandler(async (req, res) => {
     try {
       console.log("Received Files:", req.files);
-      console.log("Received FormData:", req.body);
+      console.log("Received Body:", req.body);
 
-      const { formData } = req.body;
-      const { renewalPreferences } = formData;
-
-      // Convert renewalPreferences to Boolean
-      const dynamicFormData = {
-        ...formData,
-        renewalPreferences:
-          renewalPreferences === "true" || renewalPreferences === true,
-      };
-
-      // Upload files to Cloudinary
-      if (req.files["documentAttach"]) {
-        console.log("Uploading documentAttach...");
-        const docUpload = await cloudinary.uploader.upload(
-          req.files["documentAttach"][0].path,
-          {
-            folder: "complaints",
-          }
-        );
-        dynamicFormData.documentAttach = docUpload.secure_url;
+      const { formData } = req.body || {};
+      if (!formData) {
+        return res.status(400).json({
+          success: false,
+          message: "No formData found in request body.",
+        });
       }
 
-      if (req.files["file1"]) {
-        console.log("Uploading file1...");
-        const file1Upload = await cloudinary.uploader.upload(
-          req.files["file1"][0].path,
-          {
-            folder: "complaints",
-          }
-        );
-        dynamicFormData["Document Upload 1"] = file1Upload.secure_url;
-      }
+      // Convert renewalPreferences to boolean if needed
+      formData.renewalPreferences =
+        formData.renewalPreferences === "true" ||
+        formData.renewalPreferences === true;
 
-      if (req.files["file2"]) {
-        console.log("Uploading file2...");
-        const file2Upload = await cloudinary.uploader.upload(
-          req.files["file2"][0].path,
-          {
-            folder: "complaints",
-          }
-        );
-        dynamicFormData["Document Upload 2"] = file2Upload.secure_url;
+      // Add final data object
+      const dynamicFormData = { ...formData };
+
+      // Because we're using CloudinaryStorage, each file in `req.files` already has
+      // a `path` property that should be the final secure_url.
+      // We'll store them in dynamicFormData, using their original field name as the key.
+      for (const file of req.files) {
+        // If user appended the file as `formDataToSend.append("Document Upload 1 56", file)`
+        // then file.fieldname === "Document Upload 1 56"
+      dynamicFormData[file.fieldname] = file.path; 
       }
 
       console.log("Final Form Data:", dynamicFormData);
 
-      const document = new Document({
+      const newDocument = new Document({
         clientID: req.user._id,
         formData: dynamicFormData,
         status: "Pending",
       });
-
-      const savedDocument = await document.save();
+      const savedDocument = await newDocument.save();
 
       res.status(201).json({
         success: true,
@@ -108,11 +84,12 @@ router.post(
       console.error("Error creating document:", error);
       res.status(500).json({
         success: false,
-        message: "An error occurred while creating the document",
+        message: "An error occurred while creating the document.",
       });
     }
   })
 );
+
 
 
 
@@ -600,10 +577,10 @@ router.put(
 router.put(
   "/submit-corrections/:id",
   protect,
+  upload.any(), // <--- Accept any number of file fields
   asyncHandler(async (req, res) => {
     try {
       const { id } = req.params;
-      const { formData } = req.body;
 
       if (!mongoose.Types.ObjectId.isValid(id)) {
         return res.status(400).json({
@@ -620,29 +597,49 @@ router.put(
           .json({ success: false, message: "Rejected document not found" });
       }
 
+      // 3) We'll parse any text fields from req.body.formData
+      //    If you're sending them nested in formData[...] keys on the front end,
+      //    parse them out of req.body.
+      // For simplicity, assume you do:
+      const { formData } = req.body; // This might be JSON or strings if they are appended as formData[field]
+      // If needed, you might parse a JSON string here if you posted it that way:
+      // const formData = JSON.parse(req.body.formData);
+
+      // 4) Build an updated version of formData
       if (formData && typeof formData === "object") {
-        Object.entries(formData).forEach(([key, value]) => {
+        for (const [key, value] of Object.entries(formData)) {
           document.formData.set(key, value);
-        });
-        document.markModified("formData");
+        }
       }
 
+      // 5) For each file in req.files, we add or overwrite the corresponding formData field
+      //    If you rely on cloudinaryStorage, `file.path` is already the secure_url
+      //    If not, you'd manually do cloudinary.uploader.upload(file.path, { ... }).
+      //    We'll assume your existing `storage = new CloudinaryStorage(...)` does it for you:
+      for (const file of req.files) {
+        document.formData.set(file.fieldname, file.path);
+      }
+
+      // Mark corrections done
       document.status = "Corrected";
       document.adminRemarks = {};
       document.corrections = [];
 
+      document.markModified("formData");
       await document.save();
 
       return res.status(200).json({
         success: true,
-        message: "Corrections submitted successfully",
+        message: "Corrections with files submitted successfully",
         document,
       });
     } catch (error) {
+      console.error("Error submitting corrections:", error);
       res.status(500).json({ success: false, message: error.message });
     }
   })
 );
+
 
 
 // Get all documents for a specific client

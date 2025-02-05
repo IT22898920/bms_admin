@@ -7,10 +7,19 @@ import {
   PhoneOutlined,
   EnvironmentOutlined,
 } from "@ant-design/icons";
-import { Modal, Button, Checkbox, Input, Form, message, Upload } from "antd";
+import {
+  Modal,
+  Button,
+  Checkbox,
+  Input,
+  Form,
+  message,
+  Upload,
+  Spin,
+  Alert,
+} from "antd";
 import profile_image from "../../img/user.png";
 import "../Phase1 Details/Phase1Details.css";
-import { Spin, Alert } from "antd";
 import { useParams } from "react-router-dom";
 import axios from "axios";
 
@@ -18,12 +27,19 @@ const Phase2Details = () => {
   const [isModalVisible, setIsModalVisible] = useState(false);
   const { id } = useParams();
   console.log("Document ID from URL:", id);
+
   const [document, setDocument] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // For rejection
   const [checkedFields, setCheckedFields] = useState([]);
-  const [rejectionReason, setRejectionReason] = useState(""); // Added state for rejectionReason
+  const [rejectionReason, setRejectionReason] = useState("");
   const [rejectionFile, setRejectionFile] = useState(null);
+
+  // For viewing attachments
+  const [attachmentModalOpen, setAttachmentModalOpen] = useState(false);
+  const [attachmentUrls, setAttachmentUrls] = useState([]);
 
   useEffect(() => {
     const fetchDocumentDetails = async () => {
@@ -59,78 +75,86 @@ const Phase2Details = () => {
   const handleCancel = () => {
     setIsModalVisible(false);
     setCheckedFields([]);
-    setRejectionReason(""); // Reset rejectionReason
-    setRejectionFile(null); // Reset rejectionFile
+    setRejectionReason("");
+    setRejectionFile(null);
   };
 
   const handleUploadChange = (info) => {
     if (info.fileList.length > 0) {
-      setRejectionFile(info.fileList[0].originFileObj); // Store the file object
+      setRejectionFile(info.fileList[0].originFileObj);
     } else {
-      setRejectionFile(null); // Reset if no file is selected
+      setRejectionFile(null);
     }
   };
 
+  // Helper to detect a Cloudinary URL
+  const isCloudinaryUrl = (val) =>
+    typeof val === "string" && val.startsWith("https://res.cloudinary.com/");
 
-const handleConfirm = async () => {
-  try {
-    const formData = new FormData();
-
-    // Append rejection details
-    formData.append(
-      "status",
-      checkedFields.length > 0 ? "Rejected" : "Verified"
-    );
-    formData.append(
-      "rejectionReason",
-      checkedFields.length > 0 ? rejectionReason : ""
-    );
-    formData.append(
-      "description",
-      checkedFields.length > 0 ? "Please correct the highlighted fields." : ""
-    );
-
-    // Append each correction field individually to formData
-    checkedFields.forEach((field) => {
-      formData.append("corrections[]", field); // Use "corrections[]" to send it as an array
-    });
-
-    // If there's a rejection file, append it to the form data
-    if (rejectionFile) {
-      formData.append("rejectionFile", rejectionFile);
-    }
-
-    const response = await axios.put(
-      `${process.env.REACT_APP_BACKEND_URL}/api/document/verify-document/${id}`,
-      formData, // Send the formData with file
-      {
-        withCredentials: true,
-        headers: {
-          "Content-Type": "multipart/form-data", // Important for file uploads
-        },
+  // Collect all attachment URLs in an array:
+  let allAttachments = [];
+  if (document?.formData) {
+    Object.entries(document.formData).forEach(([key, value]) => {
+      if (isCloudinaryUrl(value)) {
+        allAttachments.push({ label: key, url: value });
       }
-    );
-
-    message.success(response.data.message);
-    setIsModalVisible(false);
-    setCheckedFields([]);
-    setRejectionReason(""); // Reset rejectionReason
-    setRejectionFile(null); // Reset rejectionFile if the form is successfully submitted
-
-    // Refresh document details
-    const updatedDocument = await axios.get(
-      `${process.env.REACT_APP_BACKEND_URL}/api/document/document-id/${id}`,
-      { withCredentials: true }
-    );
-    setDocument(updatedDocument.data.document);
-  } catch (error) {
-    console.error("Error updating document:", error);
-    message.error("Failed to update the document. Please try again.");
+    });
   }
-};
 
+  const handleConfirm = async () => {
+    try {
+      const formData = new FormData();
 
+      // Append rejection or verification details
+      formData.append(
+        "status",
+        checkedFields.length > 0 ? "Rejected" : "Verified"
+      );
+      formData.append(
+        "rejectionReason",
+        checkedFields.length > 0 ? rejectionReason : ""
+      );
+      formData.append(
+        "description",
+        checkedFields.length > 0 ? "Please correct the highlighted fields." : ""
+      );
 
+      // Corrections
+      checkedFields.forEach((field) => {
+        formData.append("corrections[]", field);
+      });
+
+      // If there's a rejection file, append it
+      if (rejectionFile) {
+        formData.append("rejectionFile", rejectionFile);
+      }
+
+      const response = await axios.put(
+        `${process.env.REACT_APP_BACKEND_URL}/api/document/verify-document/${id}`,
+        formData,
+        {
+          withCredentials: true,
+          headers: { "Content-Type": "multipart/form-data" },
+        }
+      );
+
+      message.success(response.data.message);
+      setIsModalVisible(false);
+      setCheckedFields([]);
+      setRejectionReason("");
+      setRejectionFile(null);
+
+      // Refresh document details
+      const updatedDocument = await axios.get(
+        `${process.env.REACT_APP_BACKEND_URL}/api/document/document-id/${id}`,
+        { withCredentials: true }
+      );
+      setDocument(updatedDocument.data.document);
+    } catch (error) {
+      console.error("Error updating document:", error);
+      message.error("Failed to update the document. Please try again.");
+    }
+  };
 
   const handleCheckboxChange = (field) => {
     setCheckedFields((prev) =>
@@ -251,6 +275,19 @@ const handleConfirm = async () => {
             ) : (
               <p>No form data available.</p>
             )}
+
+            {/* Add a single button that shows *all* Cloudinary attachments */}
+            {allAttachments.length > 0 && (
+              <button
+                className="btn btn-light"
+                onClick={() => {
+                  setAttachmentUrls(allAttachments);
+                  setAttachmentModalOpen(true);
+                }}
+              >
+                View Attachment(s)
+              </button>
+            )}
           </div>
 
           <div className="action-buttons">
@@ -301,7 +338,7 @@ const handleConfirm = async () => {
         </div>
       </div>
 
-      {/* Modal */}
+      {/* Reject Modal */}
       <Modal
         title="Why are you rejecting this document?"
         visible={isModalVisible}
@@ -336,8 +373,8 @@ const handleConfirm = async () => {
           </Form.Item>
           <Form.Item label="Attach Rejection File">
             <Upload
-              showUploadList={false} // Hide file list after upload
-              beforeUpload={() => false} // Disable automatic upload
+              showUploadList={false}
+              beforeUpload={() => false}
               onChange={handleUploadChange}
             >
               <Button icon={<UploadOutlined />}>Click to Upload</Button>
@@ -349,6 +386,29 @@ const handleConfirm = async () => {
             )}
           </Form.Item>
         </Form>
+      </Modal>
+
+      {/* Attachment(s) Modal */}
+      <Modal
+        title="All Attachments"
+        visible={attachmentModalOpen}
+        footer={null}
+        onCancel={() => setAttachmentModalOpen(false)}
+        width={800}
+      >
+        {attachmentUrls.map(({ label, url }) => (
+          <div key={url} style={{ marginBottom: "1rem" }}>
+            <h4>{label}</h4>
+            {/* 
+              For simplicity, we just link out to the URL in a new tab.
+              If you want to embed images or PDFs, check the file extension 
+              and render <img> or <iframe> accordingly. 
+            */}
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              Open Attachment
+            </a>
+          </div>
+        ))}
       </Modal>
     </div>
   );
