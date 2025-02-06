@@ -16,6 +16,9 @@ const {
   changePassword,
   forgotPassword,
   resetPassword,
+  getAllUserNamesExceptClients,
+  sendMeetingLink,
+  getOnlyAdminNames,
 } = require("../controllers/userController");
 const { protect, adminOnly } = require("../middlewares/authhMiddleware");
 const router = express.Router();
@@ -42,6 +45,14 @@ router.get(
   adminOnly,
   getAllUsersExceptClients
 );
+// Route to get all user names except clients
+router.get("/only-admin-name", getAllUserNamesExceptClients);
+
+//send email in meeting shedule
+router.post("/send-meeting-link", sendMeetingLink);
+
+router.get("/only-admin-name", getOnlyAdminNames);
+
 router.patch("/update-status/:id", protect, adminOnly, updateUserStatus);
 router.patch("/changepassword", protect, changePassword);
 router.post("/forgotpassword", forgotPassword);

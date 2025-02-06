@@ -4,10 +4,10 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 const Notification = require("../models/notificationModel");
 const ClientServiceManagement = require("../models/clientServiceManagementModel"); // Import ClientServiceManagement model
-const Token = require('../models/tokenModel'); // Adjust the path as necessary
+const Token = require("../models/tokenModel"); // Adjust the path as necessary
 const crypto = require("crypto");
-const sendEmail = require('../../utils/sendEmail'); // Adjust the path based on where your userController.js is located
-
+const sendEmail = require("../../utils/sendEmail"); // Adjust the path based on where your userController.js is located
+const nodemailer = require("nodemailer");
 
 // Generate Token
 const generateToken = (id) => {
@@ -81,7 +81,7 @@ const registerUser = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error("Invalid user data");
   }
-})
+});
 
 // Login User
 const loginUser = asyncHandler(async (req, res) => {
@@ -106,30 +106,29 @@ const loginUser = asyncHandler(async (req, res) => {
 
   //   Generate Token
   const token = generateToken(user._id);
-console.log(token);
-    if (passwordIsCorrect) {
-      // Send Login cookie
-      res.cookie("token", token, {
-        path: "/",
-        httpOnly: true,
-        // expires: new Date(Date.now() + 1000 * 86400), // 1 day
-        maxAge: 24 * 60 * 60 * 1000,
-        sameSite: "none",
-        secure: true,
-      });
-    }
+  console.log(token);
+  if (passwordIsCorrect) {
+    // Send Login cookie
+    res.cookie("token", token, {
+      path: "/",
+      httpOnly: true,
+      // expires: new Date(Date.now() + 1000 * 86400), // 1 day
+      maxAge: 24 * 60 * 60 * 1000,
+      sameSite: "none",
+      secure: true,
+    });
+  }
 
-      if (user && passwordIsCorrect) {
-        const { _id, name, email, phone, address,  } = user;
-        const newUser = await User.findOne({ email }).select("-password");
+  if (user && passwordIsCorrect) {
+    const { _id, name, email, phone, address } = user;
+    const newUser = await User.findOne({ email }).select("-password");
 
-        res.status(200).json(newUser);
-      } else {
-        res.status(400);
-        throw new Error("Invalid email or password");
-      }
-})
-
+    res.status(200).json(newUser);
+  } else {
+    res.status(400);
+    throw new Error("Invalid email or password");
+  }
+});
 
 // Logout User
 const logout = asyncHandler(async (req, res) => {
@@ -236,7 +235,6 @@ const getAllClients = asyncHandler(async (req, res) => {
   }
 });
 
-
 const deleteClient = asyncHandler(async (req, res) => {
   if (req.user.role !== "admin") {
     res.status(403);
@@ -285,9 +283,6 @@ const deleteClient = asyncHandler(async (req, res) => {
   }
 });
 
-
-
-
 // Get Client Details by ID
 const getClientDetails = asyncHandler(async (req, res) => {
   const { id } = req.params; // Extract the client ID from the request params
@@ -313,15 +308,13 @@ const getClientDetails = asyncHandler(async (req, res) => {
   }
 });
 
-
-
-
-
 // Get Client Services
 const getClientServices = asyncHandler(async (req, res) => {
   try {
     // Fetch the logged-in client and populate their services
-    const client = await User.findById(req.user._id).populate("services").select("-password");
+    const client = await User.findById(req.user._id)
+      .populate("services")
+      .select("-password");
 
     if (!client) {
       res.status(404);
@@ -334,10 +327,11 @@ const getClientServices = asyncHandler(async (req, res) => {
     });
   } catch (error) {
     res.status(500);
-    throw new Error("Failed to retrieve client services. Please try again later.");
+    throw new Error(
+      "Failed to retrieve client services. Please try again later."
+    );
   }
 });
-
 
 const getAllUsersExceptClients = asyncHandler(async (req, res) => {
   try {
@@ -352,6 +346,24 @@ const getAllUsersExceptClients = asyncHandler(async (req, res) => {
   } catch (error) {
     res.status(500).json({
       message: "Failed to retrieve users. Please try again later.",
+      error: error.message,
+    });
+  }
+});
+
+//only admin name display
+const getAllUserNamesExceptClients = asyncHandler(async (req, res) => {
+  try {
+    // Fetch all users except those with the role of "client", selecting only the "name" field
+    const users = await User.find({ role: { $ne: "client" } }).select("name");
+
+    res.status(200).json({
+      message: "User names retrieved successfully",
+      data: users,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to retrieve user names. Please try again later.",
       error: error.message,
     });
   }
@@ -487,7 +499,6 @@ const forgotPassword = asyncHandler(async (req, res) => {
   }
 });
 
-
 // Reset Password
 const resetPassword = asyncHandler(async (req, res) => {
   const { password } = req.body;
@@ -519,8 +530,118 @@ const resetPassword = asyncHandler(async (req, res) => {
   });
 });
 
+// Send the meeting link to the client and notify the admin
+const sendMeetingLink = asyncHandler(async (req, res) => {
+  const { meetingLink, email, adminEmail, meetingDetails } = req.body;
+
+  if (!meetingLink || !email || !adminEmail || !meetingDetails) {
+    return res.status(400).json({
+      success: false,
+      message:
+        "Meeting link, client email, admin email, and meeting details are required",
+    });
+  }
+
+  // Fetch the admin details
+  const admin = await User.findOne({ _id: adminEmail });
+  if (!admin) {
+    return res.status(404).json({
+      success: false,
+      message: "Admin not found",
+    });
+  }
+
+  // Create a transporter for sending emails using SMTP
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+  });
+
+  // Email to Admin
+  const adminMailOptions = {
+    from: process.env.EMAIL_USER,
+    to: admin.email,
+    subject: "New Meeting Scheduled",
+    text: `Hello ${admin.name},\n\nA new meeting has been scheduled.\n\nClient Name: ${meetingDetails.clientName}\nClient Email: ${email}\nContact Number: ${meetingDetails.contactNumber}\nPreferred Date: ${meetingDetails.preferredDate}\nPreferred Time: ${meetingDetails.preferredTime}\nMeeting Link: ${meetingLink}\n\nBest regards,\nMeeting Scheduler`,
+  };
+
+  // Email to Client
+  const clientMailOptions = {
+    from: process.env.EMAIL_USER,
+    to: email,
+    subject: "Meeting Confirmation",
+    text: `Hello ${meetingDetails.clientName},\n\nYour meeting is scheduled.\n\nAdmin: ${admin.name}\nPreferred Date: ${meetingDetails.preferredDate}\nPreferred Time: ${meetingDetails.preferredTime}\nMeeting Link: ${meetingLink}\n\nBest regards,\nMeeting Scheduler`,
+  };
+
+  try {
+    await transporter.sendMail(adminMailOptions);
+    await transporter.sendMail(clientMailOptions);
+
+    // 1) Create a notification for the client with the meeting link
+    const client = await User.findOne({ email });
+    if (client) {
+      const notification = new Notification({
+        userId: client._id, // Client's ID
+        message: `Your meeting is scheduled for ${meetingDetails.preferredDate} at ${meetingDetails.preferredTime}. Meeting Link: ${meetingLink}`,
+      });
+
+      await notification.save();
+    }
+
+    // 2) Create a notification for the admin
+    const adminNotification = new Notification({
+      userId: admin._id, // Admin's ID
+      message: `New meeting scheduled by ${meetingDetails.clientName}. Meeting Details: \nDate: ${meetingDetails.preferredDate}, Time: ${meetingDetails.preferredTime}, Meeting Link: ${meetingLink}`,
+    });
+
+    await adminNotification.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Meeting notifications sent successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to send emails",
+      error: error.message,
+    });
+  }
+});
 
 
+
+// Function to get only admins (with name and email)
+const getOnlyAdminNames = async (req, res) => {
+  try {
+    // Fetch all users with the role "admin", and only select "name" and "email"
+    const admins = await User.find({ role: "admin" }).select("name email _id");
+
+    // If no admins found, return an error
+    if (admins.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "No admins found",
+      });
+    }
+
+    // Send the list of admins
+    res.status(200).json({
+      success: true,
+      data: admins, // Returning the admin data (name, email, _id)
+    });
+  } catch (error) {
+    // Handle errors (e.g., database issues)
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch admin users",
+      error: error.message,
+    });
+  }
+};
 
 module.exports = {
   registerUser,
@@ -539,4 +660,7 @@ module.exports = {
   changePassword,
   forgotPassword,
   resetPassword,
+  getAllUserNamesExceptClients,
+  sendMeetingLink,
+  getOnlyAdminNames,
 };

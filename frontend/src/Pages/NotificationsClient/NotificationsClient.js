@@ -109,6 +109,15 @@ const NotificationsClient = () => {
                       Fill Form
                     </Link>
                   ),
+                notification.message.includes("Meeting Link") && (
+                  <a
+                    href={notification.message.match(/Meeting Link: (.*)/)?.[1]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    View Meeting Link
+                  </a>
+                ),
                 notification.metadata?.rejectionFileUrl && (
                   <a
                     href={notification.metadata.rejectionFileUrl}

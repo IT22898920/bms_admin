@@ -54,7 +54,7 @@ const NotificationsAdmin = () => {
   const clearAllNotifications = async () => {
     try {
       await axios.delete(
-        `${process.env.REACT_APP_BACKEND_URL}/api/notifications/clear`,
+        `${process.env.REACT_APP.BACKEND_URL}/api/notifications/clear`,
         { withCredentials: true }
       );
       message.success("All notifications cleared.");
@@ -63,6 +63,30 @@ const NotificationsAdmin = () => {
       console.error("Error clearing notifications:", error);
       message.error("Failed to clear notifications.");
     }
+  };
+
+  const renderMessage = (message) => {
+    // Check if the message contains a valid link (meeting link)
+    const urlPattern = /https?:\/\/[^\s]+/g;
+    const match = message.match(urlPattern);
+    if (match) {
+      // If a URL is found, make it a clickable link
+      return (
+        <span>
+          {message.split(match[0])[0]}
+          <a href={match[0]} target="_blank" rel="noopener noreferrer">
+            {match[0]}
+          </a>
+          {message.split(match[0])[1]}
+        </span>
+      );
+    }
+    return message;
+  };
+
+  const handleViewMeetingLink = (link) => {
+    // Open the meeting link in a new tab
+    window.open(link, "_blank");
   };
 
   return (
@@ -86,27 +110,41 @@ const NotificationsAdmin = () => {
         <List
           bordered
           dataSource={notifications}
-          renderItem={(notification) => (
-            <List.Item
-              actions={[
-                <Button
-                  type="link"
-                  onClick={() => markAsRead(notification._id)}
-                  disabled={notification.isRead}
-                >
-                  {notification.isRead ? "Read" : "Mark as Read"}
-                </Button>,
-              ]}
-            >
-              <span
-                style={{
-                  fontWeight: notification.isRead ? "normal" : "bold",
-                }}
+          renderItem={(notification) => {
+            // Check for a meeting link in the notification message
+            const meetingLink =
+              notification.message.match(/https?:\/\/[^\s]+/g);
+
+            return (
+              <List.Item
+                actions={[
+                  <Button
+                    type="link"
+                    onClick={() => markAsRead(notification._id)}
+                    disabled={notification.isRead}
+                  >
+                    {notification.isRead ? "Read" : "Mark as Read"}
+                  </Button>,
+                  meetingLink && (
+                    <Button
+                      type="link"
+                      onClick={() => handleViewMeetingLink(meetingLink[0])}
+                    >
+                      View Meeting Link
+                    </Button>
+                  ),
+                ]}
               >
-                {notification.message}
-              </span>
-            </List.Item>
-          )}
+                <span
+                  style={{
+                    fontWeight: notification.isRead ? "normal" : "bold",
+                  }}
+                >
+                  {renderMessage(notification.message)}
+                </span>
+              </List.Item>
+            );
+          }}
         />
       )}
     </div>
