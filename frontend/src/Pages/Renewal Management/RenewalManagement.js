@@ -37,24 +37,44 @@ const RenewalManagement = () => {
   const [form] = Form.useForm(); 
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const fetchDocuments = async () => {
-      try {
-        const response = await axios.get(
-          `${process.env.REACT_APP_BACKEND_URL}/api/document/renewal-preferences-true`,
-          { withCredentials: true }
-        );
-        setDocuments(response.data.documents);
-        setLoading(false);
-      } catch (error) {
-        console.error("Error fetching documents:", error);
-        message.error("Failed to fetch documents.");
-        setLoading(false);
-        setError(error);
-      }
-    };
-    fetchDocuments();
-  }, []);
+useEffect(() => {
+  const fetchDocuments = async () => {
+    try {
+      const response = await axios.get(
+        `${process.env.REACT_APP_BACKEND_URL}/api/document/renewal-preferences-true`,
+        { withCredentials: true }
+      );
+
+      const renewedDocuments = response.data.documents.map((doc) => {
+        // Check if the document needs renewal
+        const today = new Date();
+        const nextRenewalDate = new Date(doc.nextRenewalDate);
+
+        // If the next renewal date has passed, reset the document state
+        if (nextRenewalDate <= today) {
+          doc.timelineStatus = "Collecting";
+          doc.status = "Pending";
+          doc.isVerified = false;
+          nextRenewalDate.setFullYear(nextRenewalDate.getFullYear() + 1);
+          doc.nextRenewalDate = nextRenewalDate.toISOString();
+        }
+
+        return doc;
+      });
+
+      setDocuments(renewedDocuments);
+      setLoading(false);
+    } catch (error) {
+      console.error("Error fetching documents:", error);
+      message.error("Failed to fetch documents.");
+      setLoading(false);
+      setError(error);
+    }
+  };
+
+  fetchDocuments();
+}, []);
+
 
   useEffect(() => {
     console.log("Documents:", documents);

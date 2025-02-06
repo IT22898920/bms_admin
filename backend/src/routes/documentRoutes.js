@@ -454,6 +454,42 @@ router.get(
   })
 );
 
+
+// Renew the document at the beginning of each year
+const renewDocument = async () => {
+  const today = new Date();
+
+  // Fetch documents with renewalPreferences true
+  const documents = await Document.find({
+    "formData.renewalPreferences": true,
+    status: "Verified",
+  });
+
+  // Iterate over each document to check the renewal cycle
+  documents.forEach(async (doc) => {
+    const nextRenewalDate = new Date(doc.nextRenewalDate);
+
+    // Check if the next renewal date has passed
+    if (nextRenewalDate <= today) {
+      // Reset the document for the next renewal cycle
+      doc.timelineStatus = "Collecting"; // Reset timeline status
+      doc.status = "Pending"; // Reset status
+      doc.isVerified = false; // Reset verification status
+
+      // Set the next renewal date (increment the year)
+      nextRenewalDate.setFullYear(nextRenewalDate.getFullYear() + 1);
+      doc.nextRenewalDate = nextRenewalDate.toISOString(); // Update renewal date
+
+      await doc.save();
+    }
+  });
+};
+
+// Run this function periodically (e.g., once per day or every time a relevant action is triggered)
+renewDocument();
+
+
+
 const sendNotificationToClient = async (
   userId,
   documentId,
